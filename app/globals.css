@@ -15,3 +15,6 @@ button,input,select,textarea{font:inherit}
 button{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
 .card,.panel,.dashboard-card,[class*=card]{border-color:var(--border)}
 :focus-visible{outline-color:var(--blue)}
+
+/* Shared DVL symbolic identity */
+.access-logo .eschool-dvl-emblem{width:42px;height:42px;object-fit:contain;flex:0 0 42px;background:transparent;border:0;border-radius:0;}
