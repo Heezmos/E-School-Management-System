@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">Delight Ventures emblem</title>
+<desc id="desc">An original tree-inspired emblem symbolising rooted growth, connection and progress, in heritage gold and deep brown.</desc>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M256 414V224" stroke="#4B2418" stroke-width="28"/>
+  <path d="M256 286C218 245 178 205 116 181" stroke="#4B2418" stroke-width="23"/>
+  <path d="M256 286C294 245 334 205 396 181" stroke="#4B2418" stroke-width="23"/>
+  <path d="M256 350C207 316 157 295 91 294" stroke="#4B2418" stroke-width="19"/>
+  <path d="M256 350C305 316 355 295 421 294" stroke="#4B2418" stroke-width="19"/>
+  <path d="M256 414C203 432 151 438 96 426M256 414C309 432 361 438 416 426" stroke="#B88632" stroke-width="15"/>
+  <path d="M256 224C226 172 193 137 144 112" stroke="#C99A45" stroke-width="18"/>
+  <path d="M256 224C286 172 319 137 368 112" stroke="#C99A45" stroke-width="18"/>
+</g>
+<g fill="#C99A45">
+  <path d="M144 112C105 80 66 85 42 113c34 22 70 24 102-1Z"/>
+  <path d="M368 112c39-32 78-27 102 1-34 22-70 24-102-1Z"/>
+  <path d="M116 181c-48-18-83-3-98 33 40 13 75 4 98-33Z"/>
+  <path d="M396 181c48-18 83-3 98 33-40 13-75 4-98-33Z"/>
+  <path d="M91 294c-44-2-69 22-70 58 38 0 64-19 70-58Z"/>
+  <path d="M421 294c44-2 69 22 70 58-38 0-64-19-70-58Z"/>
+  <path d="M256 70c-34 28-42 58 0 91 42-33 34-63 0-91Z"/>
+</g>
+<path d="M92 448c49 22 105 33 164 33s115-11 164-33" fill="none" stroke="#4B2418" stroke-width="14" stroke-linecap="round"/>
+</svg>
