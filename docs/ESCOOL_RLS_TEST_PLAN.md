@@ -308,3 +308,13 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Force ticket creation, message insertion, ticket status update and audit writes to fail; verify rollback or explicit reconciliation.
 - Race school reply and platform status updates; conditional state checks must detect stale status.
 - Confirm ticket identifiers remain unique under concurrent creation.
+
+
+## 20. Forced password-change and recovery
+
+- Sign in with a temporary account whose Auth user_metadata has must_change_password=true; verify the user is redirected to the change-password page and cannot access role portals.
+- Submit passwords shorter than 12 characters and longer than 128; expect rejection.
+- Complete a valid password change; verify the password is updated, existing metadata is preserved, and must_change_password becomes false.
+- Verify the user can then resolve their role and enter the correct portal without a stale redirect.
+- Complete password recovery; verify password_recovered is accepted only for the authenticated recovery user and is recorded.
+- Submit password_recovered without an authenticated user; expect 401 and no audit row.
