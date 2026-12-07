@@ -207,13 +207,19 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Subscription not found." }, { status: 404 });
   }
 
-  const { error: updateError } = await admin
+  const { data: changed, error: updateError } = await admin
     .from("school_subscriptions")
     .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("status", current.status)
+    .select("id")
+    .maybeSingle();
 
   if (updateError) {
-    return NextResponse.json({ error: updateError.message }, { status: 400 });
+    return NextResponse.json({ error: "Unable to update subscription status." }, { status: 500 });
+  }
+  if (!changed) {
+    return NextResponse.json({ error: "Subscription status changed concurrently. Refresh and retry." }, { status: 409 });
   }
 
   const { error: auditError } = await admin.from("audit_logs").insert({
