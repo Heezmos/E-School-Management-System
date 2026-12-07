@@ -17,7 +17,12 @@ export async function POST(req: Request) {
   }
 
   const scope = String(body.audience_scope || "school");
-  const roles = Array.isArray(body.audience_roles) ? [...new Set(body.audience_roles.map(String))] : [];
+  const roles: string[] = Array.isArray(body.audience_roles)
+    ? [...new Set((body.audience_roles as unknown[])
+        .filter((role): role is string => typeof role === "string")
+        .map((role) => role.trim())
+        .filter(Boolean))]
+    : [];
   const title = String(body.title).trim();
   const message = String(body.message).trim();
   const classId = String(body.class_id || "") || null;
