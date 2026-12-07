@@ -114,7 +114,7 @@ export async function PATCH(request: Request) {
         error: failureAudit.error
           ? "Password reset failed and the failure audit could not be recorded. Reconciliation is required."
           : "Unable to reset user password."
-      }, { status: 400 });
+      }, { status: failureAudit.error ? 500 : 400 });
     }
 
     const { error: completionAuditError } = await admin.from("audit_logs").insert({
