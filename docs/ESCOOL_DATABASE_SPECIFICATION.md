@@ -915,3 +915,4 @@ These remain compensating multi-statement operations. A transaction-backed RPC i
 ## 44. Teacher assessment submission and school-profile rollback
 
 Teacher assessment submission now restores the prior status and submission/approval/publication timestamps if the required audit insert fails. School profile updates similarly restore the exact prior email, phone, address, city and country values when audit persistence fails.
+Public school application submissions are now recorded in the audit ledger after insert. If audit persistence fails, the new application is deleted; incomplete cleanup is surfaced as a reconciliation error. Public submissions remain rate-limited by the database-backed HMAC bucket.
