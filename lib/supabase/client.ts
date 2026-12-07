@@ -8,5 +8,7 @@ export function createClient() {
     throw new Error("Missing Supabase browser environment variables");
   }
 
-  return createBrowserClient(supabaseUrl, supabaseKey);
+  return createBrowserClient(supabaseUrl, supabaseKey, {
+    db: { schema: "eschool" }
+  });
 }

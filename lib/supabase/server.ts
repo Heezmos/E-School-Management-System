@@ -1,3 +1,4 @@
+import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
@@ -20,6 +21,7 @@ export async function createClient() {
     supabaseUrl,
     supabaseKey,
     {
+      db: { schema: "eschool" },
       cookies: {
         getAll() {
           return cookieStore.getAll();

@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "verify:migrations": "node scripts/verify-migration-chain.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

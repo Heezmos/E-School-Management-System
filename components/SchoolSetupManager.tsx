@@ -6,7 +6,7 @@ type Props={school:any;years:any[];terms:any[];levels:any[]};
 export default function SchoolSetupManager({school,years,terms,levels}:Props){
  const router=useRouter();const[busy,setBusy]=useState("");const[msg,setMsg]=useState("");
  async function send(action:string,payload:any){setBusy(action);setMsg("");const r=await fetch("/api/school-admin/setup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...payload})});const d=await r.json();setBusy("");if(!r.ok){setMsg(d.error||"Action failed.");return false;}setMsg("Changes saved successfully.");router.refresh();return true;}
- async function submit(e:FormEvent<HTMLFormElement>,action:string){e.preventDefault();const f=new FormData(e.currentTarget);const payload=Object.fromEntries(f.entries());if(action==="create_year")payload.is_current=f.get("is_current")==="on";const ok=await send(action,payload);if(ok&&action!=="update_school")(e.currentTarget as HTMLFormElement).reset();}
+ async function submit(e:FormEvent<HTMLFormElement>,action:string){e.preventDefault();const f=new FormData(e.currentTarget);const payload:Record<string,unknown>=Object.fromEntries(f.entries());if(action==="create_year")payload.is_current=f.get("is_current")==="on";const ok=await send(action,payload);if(ok&&action!=="update_school")(e.currentTarget as HTMLFormElement).reset();}
  return <>
   {msg&&<div className="system-message" style={{marginBottom:16}}>{msg}</div>}
   <section className="premium-grid">

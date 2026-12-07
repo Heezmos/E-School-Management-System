@@ -1,5 +1,7 @@
+import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type AppRole =
   | "super_admin"
@@ -28,7 +30,11 @@ export async function getPrimaryRole() {
 
   if (user.user_metadata?.must_change_password === true) redirect("/change-password");
 
-  const { data: roles, error } = await supabase
+  // Resolve memberships on the server with the privileged client after
+  // verifying the Auth user. This keeps role lookup server-only and allows
+  // browser roles to have no direct schema/table access.
+  const admin = createAdminClient();
+  const { data: roles, error } = await admin
     .from("user_school_roles")
     .select("role, school_id, created_at, schools(name)")
     .eq("user_id", user.id)
@@ -41,7 +47,8 @@ export async function getPrimaryRole() {
   if (!valid.length) return { user, role: undefined, schoolId: undefined, schoolName: undefined };
 
   const schoolIds = new Set(valid.map((x: any) => x.school_id).filter(Boolean));
-  if (schoolIds.size > 1) {
+  const hasPlatformSuperAdmin = valid.some((x: any) => x.role === "super_admin");
+  if (!hasPlatformSuperAdmin && schoolIds.size > 1) {
     throw new Error("This account has active access to multiple schools. A school-selection workflow is required before access can continue.");
   }
 

@@ -3,12 +3,12 @@ import PremiumShell from "@/components/PremiumShell";
 import TeacherAssignmentManager from "@/components/TeacherAssignmentManager";
 import TeacherCreateForm from "@/components/TeacherCreateForm";
 import { getPrimaryRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const nav=[{label:"Dashboard",href:"/school-admin",icon:"⌂",group:"OVERVIEW"},{label:"School Setup",href:"/school-admin/setup",icon:"⚙",group:"OVERVIEW"},{label:"User Management",href:"/school-admin/users",icon:"♙",group:"PEOPLE"},{label:"Teachers",href:"/school-admin/teachers",icon:"♟",group:"PEOPLE"},{label:"Students",href:"/school-admin/students",icon:"♚",group:"PEOPLE"},{label:"Parents & Guardians",href:"/school-admin/parents",icon:"♧",group:"PEOPLE"},{label:"Classes",href:"/school-admin/classes",icon:"▦",group:"ACADEMICS"},{label:"Subjects",href:"/school-admin/subjects",icon:"▤",group:"ACADEMICS"},{label:"Assessments",href:"/school-admin/assessments",icon:"✓",group:"ACADEMICS"},{label:"Attendance",href:"/school-admin/attendance",icon:"◷",group:"ACADEMICS"},{label:"Results & Reports",href:"/school-admin/results",icon:"▥",group:"ACADEMICS"},{label:"Analytics",href:"/school-admin/analytics",icon:"⌁",group:"ACADEMICS"}];
 
 export default async function TeachersPage(){
- const ctx=await getPrimaryRole(); if(ctx.role!=="school_admin") redirect("/"); const supabase=await createClient(); const schoolId=ctx.schoolId!;
+ const ctx=await getPrimaryRole(); if(ctx.role!=="school_admin") redirect("/"); const supabase=await createAdminClient(); const schoolId=ctx.schoolId!;
  const [teachers,years,terms,classes,subjects,assignments]=await Promise.all([
   supabase.from("teachers").select("id,teacher_number,employment_status,specialization,profiles(first_name,last_name,email)").eq("school_id",schoolId).order("created_at",{ascending:false}),
   supabase.from("academic_years").select("id,name,is_current,status").eq("school_id",schoolId).order("start_date",{ascending:false}),
