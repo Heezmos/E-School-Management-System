@@ -17,7 +17,7 @@ export async function PATCH(request: Request) {
 
   const { data: assessment, error: assessmentError } = await admin
     .from("assessments")
-    .select("id,status,class_id,academic_year_id,term_id,subject_id")
+    .select("id,status,class_id,academic_year_id,term_id,subject_id,approved_at,approved_by,published_at")
     .eq("id", body.assessment_id)
     .eq("school_id", ctx.schoolId)
     .maybeSingle();
@@ -75,7 +75,7 @@ export async function PATCH(request: Request) {
     action: `school_admin_${action}_assessment`,
     entity_type: "assessment",
     entity_id: assessment.id,
-    old_values: { status: assessment.status },
+    old_values: { status: assessment.status, approved_at: assessment.approved_at, approved_by: assessment.approved_by, published_at: assessment.published_at },
     new_values: patch,
     metadata: {
       class_id: assessment.class_id,
@@ -84,8 +84,20 @@ export async function PATCH(request: Request) {
     }
   });
   if (auditError) {
+    const restore = await admin.from("assessments")
+      .update({
+        status: assessment.status,
+        approved_at: assessment.approved_at,
+        approved_by: assessment.approved_by,
+        published_at: assessment.published_at
+      })
+      .eq("id", assessment.id)
+      .eq("school_id", ctx.schoolId)
+      .eq("status", patch.status);
     return NextResponse.json({
-      error: "Assessment status changed, but audit logging failed. Platform reconciliation is required."
+      error: restore.error
+        ? "Assessment audit failed and the previous status could not be restored. Reconciliation is required."
+        : "Assessment status was restored because audit logging failed."
     }, { status: 500 });
   }
 
