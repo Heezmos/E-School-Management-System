@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import type { Database } from "@/types/database";
 
 type CookieToSet = {
   name: string;
@@ -16,7 +17,7 @@ export async function createClient() {
     throw new Error("Missing Supabase environment variables.");
   }
 
-  const client = createServerClient(
+  const client = createServerClient<Database>(
     supabaseUrl,
     supabaseKey,
     {
@@ -37,6 +38,5 @@ export async function createClient() {
     }
   );
 
-  // Keep all E-School application queries inside its isolated database schema.
   return client.schema("eschool");
 }
