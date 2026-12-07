@@ -934,3 +934,6 @@ Teacher assignment creation now removes the newly inserted assignment if its aud
 ## 47. Subscription payment audit intent
 
 Subscription payments are financial facts and are not deleted as a compensating response to audit failure. The route now writes an immutable payment-recording intent before inserting the payment, then writes a separate completed/failed outcome event. If the completion event fails, the payment remains recorded and the intent event remains as evidence; the API returns the payment/attempt identifiers for reconciliation. A transaction-backed payment-plus-audit RPC remains mandatory before production.
+## 48. Account profile updates
+
+Authenticated profile edits now enforce bounded JSON input, read the current profile by the Auth-verified user ID, record old/new values in the audit log, and restore the exact previous profile fields/timestamp if audit persistence fails.
