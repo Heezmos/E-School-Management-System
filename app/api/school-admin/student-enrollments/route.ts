@@ -131,7 +131,7 @@ export async function PATCH(request: Request) {
 
   const admin = createAdminClient();
   const { data: old, error: readError } = await admin.from("student_enrollments")
-    .select("id,enrollment_status,promotion_status,completed_at")
+    .select("id,enrollment_status,promotion_status,completed_at,updated_at")
     .eq("id", id)
     .eq("school_id", ctx.schoolId)
     .maybeSingle();
@@ -162,6 +162,22 @@ export async function PATCH(request: Request) {
     old_values: old,
     new_values: update
   });
-  if (auditError) return NextResponse.json({ error: "Enrollment changed, but audit logging failed. Reconciliation is required." }, { status: 500 });
+  if (auditError) {
+    const restore = await admin.from("student_enrollments")
+      .update({
+        enrollment_status: old.enrollment_status,
+        promotion_status: old.promotion_status,
+        completed_at: old.completed_at,
+        updated_at: old.updated_at
+      })
+      .eq("id", id)
+      .eq("school_id", ctx.schoolId)
+      .eq("enrollment_status", status);
+    return NextResponse.json({
+      error: restore.error
+        ? "Enrollment audit failed and the previous state could not be restored. Reconciliation is required."
+        : "Enrollment changes were rolled back because audit logging failed."
+    }, { status: 500 });
+  }
   return NextResponse.json({ ok: true });
 }
