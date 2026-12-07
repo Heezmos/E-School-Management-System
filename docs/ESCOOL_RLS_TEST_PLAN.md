@@ -1,0 +1,146 @@
+# E-School tenant authorization and RLS test plan
+
+**Status:** Test specification; execute only after the E-School baseline is implemented in an isolated test database.  
+**Target:** `eschool` schema, Supabase Auth retained in `auth`.
+
+## 1. Test principals
+
+Create synthetic accounts and fixtures only:
+
+- Platform super-admin (database-controlled platform role).
+- School A administrator.
+- School A teacher assigned to Class A1 / Subject A.
+- School A parent linked to Student A1.
+- School A student A1.
+- School B administrator, teacher, parent and student equivalents.
+- Authenticated user with no E-School role.
+- Anonymous caller.
+
+Never use real student or staff data in these tests.
+
+## 2. Non-negotiable tenant invariants
+
+1. Every school-owned row belongs to exactly one school.
+2. A school user cannot read, insert, update, or delete another school's rows by changing UUIDs, request bodies, URL parameters, embedded relation IDs, or filter values.
+3. Child records cannot reference a parent object from another school, even when the caller has valid access to one of the two schools.
+4. User membership is resolved from a trusted Auth identity and a database-controlled active membership row.
+5. Role assignment and platform super-admin status cannot be self-granted through user-editable metadata or ordinary application requests.
+6. Service-role endpoints enforce caller authorization explicitly because service-role access bypasses RLS.
+7. UPDATE policies include both `USING` and `WITH CHECK`; no user can move a row to a different school.
+8. Parent and student access is relationship-scoped, not simply school-wide.
+9. Teacher access is assignment-scoped for marks, attendance, remarks and class resources.
+10. Audit records are append-only from application roles and critical writes fail closed if audit evidence is required.
+
+## 3. Expected access matrix
+
+This matrix is the target product contract inferred from the portal workflows. Exact create/update permissions must be confirmed against business rules before writing policies.
+
+| Data domain | Super admin | School admin | Teacher | Parent | Student |
+|---|---|---|---|---|---|
+| Platform settings | Manage | Read only for approved analytics keys | Read pass-mark and attendance thresholds only | Read pass-mark and attendance thresholds only | No |
+| School profile / lifecycle | Manage | Manage own school settings only | No | No | No |
+| School memberships | Manage | Manage own school roles within assignable-role limits | No | No | No |
+| Academic years / terms / levels | Manage | Manage own school | Read own school | Read relevant school calendar | Read relevant school calendar |
+| Classes / subjects | Manage | Manage own school | Read assigned classes/subjects | Read linked student's class context | Read own class context |
+| Students | Manage | Manage own school | Read assigned students | Read linked children only | Read self only |
+| Guardians / links | Manage | Manage own school | Read only if teaching workflow requires | Read self/link context | No |
+| Teachers / assignments | Manage | Manage own school | Read own assignment context | Read teacher names for linked child if needed | Read teacher names for own class if needed |
+| Assessments / categories | Manage | Manage own school | Create/manage assigned subjects/classes per workflow | Read linked child's published results only | Read own published results only |
+| Scores / subject results | Manage | Manage own school | Write assigned students/subjects; read assigned scope | Read linked children, published only | Read self, published only |
+| Report cards | Manage | Manage own school | Contribute assigned results/remarks only | Read linked children, published only | Read self, published only |
+| Attendance | Manage | Manage own school | Record/read assigned classes | Read linked children only | Read self only |
+| Timetable / calendar | Manage | Manage own school | Read assigned timetable | Read relevant child timetable/calendar | Read own timetable/calendar |
+| Announcements | Manage | Manage own school | Publish only if school grants it; read audience | Read addressed audience | Read addressed audience |
+| Notifications | Platform support | Own-school oversight only if necessary | Own inbox | Own inbox | Own inbox |
+| Support tickets | Platform support | Own-school tickets | Own tickets | Own tickets | Own tickets |
+| Subscription plans | Manage | Read available plans | No | No | No |
+| School subscriptions/payments | Manage | Read own school billing; restricted payment operations | No | No | No |
+| Audit logs | Platform security access | Own-school read, if authorized | No | No | No |
+
+## 4. Table-by-table RLS policy families
+
+Apply RLS to every table in the exposed `eschool` schema. Do not rely on client-side filters.
+
+- **Platform-scoped:** `subscription_plans`, `platform_settings`, `school_applications`. No anonymous table access by default. Public school applications should use a narrowly scoped server-side endpoint or function with input validation and rate limiting.
+- **School-scoped administration:** `schools`, `academic_years`, `terms`, `class_levels`, `classes`, `subjects`, `grading_scales`, `grade_bands`, `school_calendar_events`, `school_subscriptions`, `subscription_payments`. School administrators are limited to their own school; platform operations are separately authorized.
+- **School-scoped records with role-specific access:** `students`, `student_enrollments`, `guardians`, `student_guardians`, `teachers`, `teacher_assignments`, `class_timetable_entries`, `assessment_categories`, `assessments`, `student_scores`, `student_subject_results`, `report_cards`, `report_card_subjects`, `attendance_sessions`, `attendance_records`, `teacher_remarks`, `announcements`, `announcement_notifications`. These require relationship and/or assignment checks in addition to `school_id`.
+- **Restricted support and audit:** `support_tickets`, `support_ticket_messages`, `audit_logs`. Access is requester/assigned-support/authorized-school-admin scoped; audit inserts should be mediated and updates/deletes denied to app roles.
+- **Identity mapping:** `profiles`, `user_school_roles`. Users can read/update only permitted own profile fields; role writes are tightly controlled and cannot be self-assigned.
+
+For any SECURITY DEFINER helper used by RLS, keep it outside exposed schemas, use a fixed safe `search_path`, explicitly validate `auth.uid()`, revoke default PUBLIC execute, grant only the required roles, and test the function independently. Prefer invoker-security functions when possible.
+
+## 5. Mandatory negative tests
+
+### Tenant boundary
+- School A admin selects School B school, student, class, teacher, payment and subscription IDs.
+- School A teacher requests School B assessment, student score, attendance session and remarks.
+- Parent A requests Student B records by swapping student IDs in route parameters and query filters.
+- Student A attempts to read another student's report card, scores, attendance, notifications and remarks.
+- School A inserts a score whose assessment belongs to School B.
+- School A links a School B guardian to a School A student and vice versa.
+- School A creates attendance records using a session from School B.
+- Any UPDATE changes `school_id` or a referenced parent FK to another tenant.
+
+Expected: deny with a permission/constraint error or return no rows, with no partial write.
+
+### Role boundary
+- A student attempts to insert/update `user_school_roles` to become a school admin.
+- A caller changes `user_metadata` or request JSON to claim super-admin.
+- A school admin attempts to assign `super_admin` or another school admin role.
+- A teacher attempts to manage subscriptions, platform settings, school lifecycle or other users.
+- A school admin attempts to view another school's audit or billing history.
+
+Expected: deny; role metadata supplied by the caller has no authority.
+
+### Service-role endpoint boundary
+For every route using `createAdminClient()`, test:
+- No Auth session.
+- Authenticated but no active role.
+- Wrong role.
+- Valid role in a different school.
+- Multiple active school memberships.
+- Supplied school ID differs from the caller's membership.
+- A downstream database write fails after Auth user creation.
+- Audit insert fails after a business mutation.
+- Duplicate/replayed requests.
+
+Expected: authorization is checked before privileged operations; no cross-tenant action; partial onboarding is cleaned up or completed transactionally; critical audit failures are visible and do not produce false success.
+
+### Anonymous endpoint boundary
+- Invalid JSON, oversized body, invalid email, duplicate application, repeated high-volume submission.
+- Toggle application setting off and confirm the endpoint rejects requests.
+- Race two identical submissions.
+
+Expected: bounded input, controlled errors, rate limits, and database-enforced duplicate prevention.
+
+## 6. Positive tests
+
+- Each role sees only the intended rows for its own school/relationships.
+- A teacher can record attendance and scores only for assigned classes/subjects.
+- A parent can see all and only linked children, with publication-state restrictions.
+- A student can see all and only their own published academic records.
+- School admins can manage the intended school data but cannot mutate platform-owned settings/plans.
+- Super-admin functions work through trusted role assignment and are audited.
+- School subscriptions and payment records are visible only to platform billing administrators and the corresponding school billing administrators.
+- Notification read-state changes affect only the signed-in user's notification rows.
+
+## 7. Migration and release gates
+
+Do not enable Data API exposure or deploy the schema until all are true:
+
+- Fresh database migration replay succeeds from an empty database.
+- Schema diff matches the reviewed specification.
+- Every table has RLS enabled.
+- Every exposed table has explicit minimum grants and tested policies.
+- No unintended `anon` or `authenticated` execution of SECURITY DEFINER functions.
+- All cross-school negative tests pass.
+- All role and service-role endpoint tests pass.
+- Foreign-key constraints enforce same-school parent/child consistency.
+- Type generation succeeds and application type-check/build pass.
+- Supabase security and performance issue checks have been reviewed.
+- No DVL Connect, EziGo, Ecofarms or Management Hub objects were altered.
+- Vercel environment variables point to the confirmed E-School target; service-role secret is server-only.
+
+## 8. Current readiness
+
+The `eschool` namespace is currently empty and not exposed to browser roles. The test plan is ready for implementation, but cannot be executed until the table schema, policies and application schema targeting exist. No production user data is required or permitted for these tests.
