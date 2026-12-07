@@ -8,6 +8,8 @@ create table if not exists eschool.api_rate_limits (
   updated_at timestamptz not null default now()
 );
 
+create index if not exists idx_api_rate_limits_updated_at on eschool.api_rate_limits(updated_at);
+
 alter table eschool.api_rate_limits enable row level security;
 revoke all on table eschool.api_rate_limits from public, anon, authenticated, service_role;
 
@@ -48,7 +50,7 @@ begin
           when eschool.api_rate_limits.window_started_at
                <= clock_timestamp() - make_interval(secs => p_window_seconds)
           then 1
-          else eschool.api_rate_limits.request_count + 1
+          else least(eschool.api_rate_limits.request_count + 1, p_limit + 1)
         end,
         updated_at = clock_timestamp()
   returning request_count <= p_limit into allowed;
