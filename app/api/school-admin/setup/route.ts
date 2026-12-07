@@ -2,9 +2,13 @@ import { NextResponse } from "next/server";
 import { getPrimaryRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+const isCalendarDate = (value: unknown): value is string => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
 const validDateRange = (start: unknown, end: unknown) =>
-  typeof start === "string" && typeof end === "string" &&
-  /^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end) && start <= end;
+  isCalendarDate(start) && isCalendarDate(end) && start <= end;
 
 export async function POST(request: Request) {
   const ctx = await getPrimaryRole();
@@ -89,7 +93,10 @@ export async function POST(request: Request) {
 
     const { data, error } = await admin.from("academic_years").insert(row).select("id").single();
     if (error || !data) {
-      if (previousCurrent) await admin.from("academic_years").update({ is_current: true }).eq("id", previousCurrent.id).eq("school_id", ctx.schoolId);
+      if (previousCurrent) {
+        const restore = await admin.from("academic_years").update({ is_current: true }).eq("id", previousCurrent.id).eq("school_id", ctx.schoolId);
+        if (restore.error) return NextResponse.json({ error: "Academic year creation failed and the previous current year could not be restored. Reconciliation is required." }, { status: 500 });
+      }
       return NextResponse.json({ error: "Unable to create academic year." }, { status: 400 });
     }
     const { error: auditError } = await audit("create", "academic_year", data.id, null, row);
