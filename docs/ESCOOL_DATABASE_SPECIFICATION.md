@@ -906,3 +906,9 @@ These are reconstructed, idempotent definitions aligned to the verified live sta
 The two pre-existing 2026-08 SQL files were targeting the old public-schema E-School foundation. One assumes public audit tables/functions and Auth triggers already exist; the other adds indexes conditionally to public tables. Neither version is present in the current shared Supabase migration history, and neither is a valid fresh-install E-School baseline for the current eschool namespace.
 
 They have been preserved verbatim under supabase/legacy-migrations/ and removed from the active supabase/migrations chain. This prevents a clean migration replay from attempting obsolete public-schema changes before the new baseline exists. They remain historical reference material only and have not been applied or executed against the shared DVL project.
+
+## 43. Assessment score submission and review rollback
+
+Teacher score submission now snapshots the previous score rows for the target assessment/student batch before upsert. If the required audit insert fails, the route removes the attempted batch and restores the previous rows; any cleanup/restore failure is returned as a reconciliation error. Assessment approval, return and publication now snapshot the previous status and timestamps, use conditional status updates, check audit persistence and attempt restoration if audit logging fails.
+
+These remain compensating multi-statement operations. A transaction-backed RPC is still required to make score batch writes plus audit insertion fully atomic and safe under concurrent submissions.
