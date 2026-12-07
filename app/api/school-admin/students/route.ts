@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   const { data, error } = await supabase.from("students").insert({
     school_id: role.school_id,
     student_number: studentNumber,
-    admission_number: String(body.admission_number || "").trim() || null,
+    admission_number: String(body.admission_number || "").trim() || studentNumber,
     first_name: firstName,
     last_name: lastName,
     date_of_birth: body.date_of_birth || null,
