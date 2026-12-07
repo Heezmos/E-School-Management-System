@@ -144,3 +144,27 @@ Do not enable Data API exposure or deploy the schema until all are true:
 ## 8. Current readiness
 
 The `eschool` namespace is currently empty and not exposed to browser roles. The test plan is ready for implementation, but cannot be executed until the table schema, policies and application schema targeting exist. No production user data is required or permitted for these tests.
+
+
+## 9. Newly identified endpoint validation tests
+
+Add these tests to the integration suite once the baseline is available:
+
+### Calendar and timetable
+- School A administrator submits a class ID, subject ID, teacher ID, academic-year ID or term ID belonging to School B.
+- A class from School A is paired with an academic year from another school or a different year within School A.
+- A term from a different academic year is paired with the timetable entry or calendar event.
+- A timetable entry uses an inactive class or subject.
+- A lesson has an invalid day number, invalid time string, or end time not after start time.
+- A calendar event has an invalid start/end date range.
+- A class-specific calendar event is requested by a parent/student not linked to that class.
+
+Expected: reject before writing; database composite foreign keys and check constraints independently prevent invalid relationships if a privileged route bypasses application validation.
+
+### Teacher lifecycle
+- Teacher invitation creates both `status = active` and `employment_status = active`.
+- Teacher portal access checks the application eligibility field; school HR views check employment lifecycle.
+- Changing employment status does not accidentally re-enable a disabled user membership or profile.
+- Disabled membership cannot use service-role routes even if the teacher row remains active.
+
+Expected: role/membership authorization remains authoritative; the two teacher status fields have distinct documented meanings.
