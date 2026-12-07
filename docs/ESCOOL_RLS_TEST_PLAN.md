@@ -260,3 +260,18 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Race teacher assessment submit and school-admin approve/publish transitions; only valid conditional state transitions should succeed.
 
 **Remaining release requirement:** implement database-backed transaction functions for operations that span multiple rows or require atomic business-write-plus-audit behavior. Application compensation is not equivalent to a database transaction.
+
+
+## 16. Platform administration, billing and support
+
+- Attempt school application approval/rejection concurrently; only one pending-state transition should succeed.
+- Force school creation, application status update, and audit writes to fail at each stage; verify school cleanup or explicit reconciliation response.
+- Attempt duplicate school codes/slugs; database uniqueness must reject collisions.
+- Attempt subscription plan creation with invalid currency, billing cycle, negative pricing, invalid limits or oversized text; expect rejection.
+- Race subscription plan availability and subscription status changes; conditional updates must detect stale state.
+- Force subscription payment lookup/insert/audit failures; no false success response.
+- Attempt to disable a platform super-admin; expect rejection. Disable/enable an ordinary user and force profile/role/audit writes to fail; verify rollback and role-state restoration.
+- Reset a user password and confirm unrelated Auth user metadata is preserved and the change-required flag is set.
+- Force support ticket status, priority, reply and audit writes to fail; verify compensating rollback or explicit reconciliation.
+- Submit invalid platform settings values, unknown keys, invalid reminder-day arrays and oversized payloads; expect rejection.
+- Force one settings update in a multi-setting request to fail and verify previous settings are restored; force audit or reminder-refresh failure and verify the documented rollback/reconciliation response.
