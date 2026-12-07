@@ -314,3 +314,18 @@ The parent portal's guardian lookup has been corrected in draft PR #4 to select 
 Draft PR #3 corrects the student score upsert conflict target to include school_id, matching the composite uniqueness rule proposed by the existing integrity migration. The eschool baseline must implement the same unique key and the route must be integration-tested before release.
 
 Both changes are isolated on feature branches and remain unmerged pending integration testing. No production database or deployment has been changed.
+
+
+## 15. Application client schema targeting
+
+The E-School Supabase client factories are now configured in the release-preparation branch with the default PostgREST schema set to eschool for all three client types:
+
+- Browser client: publishable key, authenticated user session, eschool default schema.
+- Server/SSR client: publishable key, cookie-backed Auth session, eschool default schema.
+- Admin client: server-only service-role key, eschool default schema.
+
+This central client configuration means existing .from() and .rpc() calls resolve to eschool without scattering per-query schema overrides across the 80 inspected TypeScript/TSX source files. Supabase Auth remains managed under auth and its auth.admin methods are not redirected by the PostgREST database schema option.
+
+**This application change must not be deployed before the database release.** Before deployment, the eschool schema must be added to Supabase Data API exposed schemas, authenticated and service_role must receive the reviewed minimum object grants, anon must remain without access, and every exposed table must have RLS policies tested. The shared-project current privilege snapshot intentionally does not yet grant authenticated schema USAGE.
+
+Supabase documentation confirms the supported JavaScript client option is db.schema and that custom schemas require both API exposure and SQL grants. No Data API setting or database grant has been changed in this work.
