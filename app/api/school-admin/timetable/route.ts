@@ -8,7 +8,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "School Admin access required." }, { status: 403 });
   }
 
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "A valid JSON request body is required." }, { status: 400 });
   const academicYearId = String(body.academic_year_id || "");
   const classId = String(body.class_id || "");
   const subjectId = String(body.subject_id || "");
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "The selected teacher does not belong to this school." }, { status: 400 });
   }
 
-  const { error } = await supabase.from("class_timetable_entries").insert({
+  const payload = {
     school_id: ctx.schoolId,
     academic_year_id: academicYearId,
     term_id: termId,
@@ -70,9 +71,15 @@ export async function POST(req: Request) {
     room: String(body.room || "").trim() || null,
     created_by: ctx.user.id,
     status: "active"
-  });
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ ok: true });
+  };
+  const { data: created, error } = await supabase.from("class_timetable_entries").insert(payload).select("id").single();
+  if (error || !created) return NextResponse.json({ error: "Unable to create timetable entry." }, { status: 400 });
+  const { error: auditError } = await supabase.from("audit_logs").insert({ school_id: ctx.schoolId, user_id: ctx.user.id, action: "class_timetable_entry_created", entity_type: "class_timetable_entry", entity_id: created.id, new_values: payload });
+  if (auditError) {
+    const rollback = await supabase.from("class_timetable_entries").delete().eq("id", created.id).eq("school_id", ctx.schoolId);
+    return NextResponse.json({ error: rollback.error ? "Timetable audit failed and rollback requires reconciliation." : "Timetable entry was rolled back because audit logging failed." }, { status: 500 });
+  }
+  return NextResponse.json({ ok: true, id: created.id });
 }
 
 export async function DELETE(req: Request) {
@@ -80,9 +87,18 @@ export async function DELETE(req: Request) {
   if (ctx.role !== "school_admin" || !ctx.schoolId) {
     return NextResponse.json({ error: "School Admin access required." }, { status: 403 });
   }
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object" || !body.id) return NextResponse.json({ error: "Timetable entry id is required." }, { status: 400 });
   const supabase = await createClient();
+  const { data: existing, error: readError } = await supabase.from("class_timetable_entries").select("*").eq("id", body.id).eq("school_id", ctx.schoolId).maybeSingle();
+  if (readError) return NextResponse.json({ error: "Unable to load timetable entry." }, { status: 500 });
+  if (!existing) return NextResponse.json({ error: "Timetable entry not found." }, { status: 404 });
   const { error } = await supabase.from("class_timetable_entries").delete().eq("id", body.id).eq("school_id", ctx.schoolId);
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error) return NextResponse.json({ error: "Unable to delete timetable entry." }, { status: 400 });
+  const { error: auditError } = await supabase.from("audit_logs").insert({ school_id: ctx.schoolId, user_id: ctx.user.id, action: "class_timetable_entry_deleted", entity_type: "class_timetable_entry", entity_id: body.id, old_values: existing });
+  if (auditError) {
+    const restore = await supabase.from("class_timetable_entries").insert(existing);
+    return NextResponse.json({ error: restore.error ? "Timetable audit failed and restoration requires reconciliation." : "Timetable entry was restored because audit logging failed." }, { status: 500 });
+  }
   return NextResponse.json({ ok: true });
 }
