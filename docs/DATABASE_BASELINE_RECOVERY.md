@@ -93,17 +93,6 @@ and indirect dependencies may add further objects.
 
 - `refresh_assessment_reminders()`
 
-### Additional constraints implied by hardening migrations
-
-The committed hardening migrations also reference:
-- `student_guardians(school_id, student_id, guardian_id)`
-- `student_enrollments(school_id, student_id, academic_year_id, enrollment_status)`
-- `student_scores(school_id, assessment_id, student_id)`
-- `report_cards(school_id, student_id, academic_year_id, term_id, class_id)`
-- `attendance_sessions(school_id, academic_year_id, term_id, class_id, attendance_date)`
-- `attendance_records(attendance_session_id, student_id)`
-- `user_school_roles(user_id, school_id, role, is_active, created_at)`
-
 ## Recovery sequence
 
 1. Recover access to the original Supabase project and inspect its migration
@@ -161,7 +150,7 @@ directly queries the following additional areas:
 - School dashboard: students, teachers, classes, guardians, academic years,
   assessments and report cards.
 - School setup and timetable: academic years, terms, class levels, school
- calendar events, class timetable entries, classes, subjects and teachers.
+  calendar events, class timetable entries, classes, subjects and teachers.
 - School users: profiles and user-school role assignments.
 - Super-admin: schools, school applications, subscriptions, subscription
   plans, payments, support tickets and audit logs.
@@ -201,78 +190,58 @@ authorization, and server-only use of service-role credentials.
 EduBridge is planned as a future module within E-School, not a separate
 venture or an independently provisioned database.
 
-
 ## Implementation audit: schema and authorization compatibility (7 December 2026)
 
-A further review of the current `main` branch inspected the shared Supabase
-client factories, authentication helper, school-operational gate, student
-creation route, user-invitation route and public school-application route.
+The current app uses default-schema queries throughout its server, API and
+browser-side data paths. It therefore still expects its E-School tables in
+`public`. Moving the data objects to `eschool` requires a coordinated code
+migration: server and browser clients, joins, generated database types, RPC
+calls, page loaders, APIs and tests all need explicit schema targeting.
 
-### Findings that affect the `eschool` namespace plan
+The service-role client bypasses RLS and is used in multiple admin and teacher
+routes. The invitation endpoint currently selects one active role using
+`limit(1)` without an explicit school-selection process, creates the Auth
+user and then performs several independent writes, and ignores some profile
+and audit write errors. The public application endpoint uses privileged
+access without login (by design) and requires rate limiting, duplicate-race
+protection and narrow operation scope. The school-operational gate also uses
+service-role reads, so its callers must authenticate and authorize before the
+privileged lookup.
 
-1. The current application queries tables using the default `public` schema.
-   This includes `user_school_roles`, `schools`, `students`,
-   `school_subscriptions`, `subscription_plans`, `profiles`,
-   `guardians`, `teachers`, `audit_logs`, `platform_settings` and
-   `school_applications`. Moving these tables into `eschool` requires an
-   explicit, coordinated application refactor. Creating the schema alone will
-   not reconnect the existing application.
-2. The SSR client uses the publishable key and cookie-backed Supabase Auth.
-   Preserve this authentication flow. The admin client uses the service-role
-   key and therefore bypasses RLS; it must remain server-only.
-3. The school-operational gate uses the service-role client to read school and
-   subscription records. Every caller must be authenticated and authorized
-   before this privileged lookup, and the school identifier must be derived
-   from verified membership rather than trusted from an untrusted request.
-4. The user-invitation route uses a service-role client. Its initial role
-   lookup uses `limit(1)` without a deterministic school-selection process;
-   this is unsafe for users with multiple active roles/schools. It also needs
-   strict school-admin scope checks, transactional onboarding, and checked
-   audit-write results. The current sequence can leave partially created
-   records if later writes fail.
-5. The public school-application route uses a service-role client without
-   user authentication, which is expected for a public application endpoint,
-   but it requires server-side rate limiting/abuse protection and careful
-   duplicate handling. Its privileged access must be limited to the specific
-   application/settings operations.
-6. The student creation route uses the authenticated SSR client and derives
-   `school_id` from the caller's active school-admin role. This is a better
-   tenant-scoping pattern, but it still depends on correct database RLS and
-   role uniqueness/selection.
+The audit hardening migration creates SECURITY DEFINER functions and event
+triggers, including triggers on Supabase-managed Auth tables. It requires a
+separate review of ownership, fixed search paths, function execute grants,
+extension schema and Auth trigger side effects. The integrity migration
+assumes existing public tables and only adds conditional indexes. Neither
+migration is a fresh-install baseline.
 
-### Required architecture adjustment
+## Database specification
 
-Do not blindly move every table into `eschool` and assume the existing app
-will work. First classify objects into:
-- E-School-owned tables and functions, which belong in `eschool`;
-- Supabase-managed Auth objects, which remain in `auth`;
-- shared platform infrastructure, if any, which must have an explicitly
-  documented ownership and access contract.
+A detailed source-derived object inventory, tenant key proposal, integrity
+rules, service-role review and migration work plan are recorded in
+`docs/ESCOOL_DATABASE_SPECIFICATION.md`. That document is the working
+specification checkpoint; it is not executable SQL and does not claim the
+original production schema has been recovered.
 
-Then update all Supabase queries to target the intended schema, including
-server and browser clients, generated types, joins, RPC calls and tests.
-Avoid adding `eschool` to the exposed Data API schemas until the full grant
-and RLS matrix has been reviewed. If only server-side access is required,
-prefer keeping the schema unexposed and using tightly scoped server-side
-database access rather than broad browser grants.
+## Latest live database verification
 
-### Migration review corrections
+Read-only checks against the connected `DVL Projects` Supabase project
+(`dadjxxjqqprzlroltpra`) confirm:
 
-- `20260827_strengthen_immutable_audit_ledger.sql` is production hardening,
-  not a baseline. It creates public-schema objects and references existing
-  audit/auth tables, a super-admin predicate, and the `digest` function.
-  It must be adapted and re-reviewed before any use in `eschool`.
-- The audit migration creates SECURITY DEFINER functions and event triggers.
-  Their owner, fixed search paths, execute grants, caller authorization,
-  extension schema, and impact on Supabase-managed Auth tables require
-  explicit review. Do not copy them mechanically into a new namespace.
-- `20260828_access_integrity_constraints.sql` conditionally creates indexes
-  on existing public tables. Its index names and table references must be
-  reconciled with the final schema and duplicate-data checks before migration.
+- `eschool` schema exists and contains zero tables.
+- `service_role` has schema USAGE but cannot create objects; `anon` and
+  `authenticated` have no schema USAGE.
+- None of the 38 E-School table names currently exists in `public`.
+- Existing DVL Connect, EziGo and Ecofarms objects are present and untouched.
+- No E-School application migration has been deployed to this project.
 
-### Verified current database state
+The Supabase security checks also surfaced existing SECURITY DEFINER function
+warnings in DVL Connect and other public DVL venture functions, plus a warning
+that leaked-password protection is disabled. These are shared-project findings,
+not E-School schema objects. They have not been modified in this work because
+changing them could affect existing ventures and requires a separate scoped
+review.
 
-The connected `DVL Projects` database was queried for the `eschool` schema
-using the verbose table listing. It currently returns zero tables. The
-namespace remains intentionally empty; no application data tables have been
-created and no application connection has been switched over.
+**Current boundary:** schema and application specification are recorded; the
+E-School database remains empty and inaccessible to browser roles pending
+baseline construction, review and tests. No production data was changed.
