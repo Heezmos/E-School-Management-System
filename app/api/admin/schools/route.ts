@@ -57,7 +57,8 @@ export async function POST(request: Request) {
     reason: "Super Admin created school"
   });
   if (auditError) {
-    return NextResponse.json({ error: "School was created, but audit logging failed. Reconciliation is required.", school_id: school.id }, { status: 500 });
+    const rollback = await admin.from("schools").delete().eq("id", school.id);
+    return NextResponse.json({ error: rollback.error ? "School audit failed and rollback requires reconciliation." : "School was removed because audit logging failed." }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true, school });
