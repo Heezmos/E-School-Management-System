@@ -451,3 +451,19 @@ The first GitHub Actions type-check exposed pre-existing compile errors and one 
 - Supabase middleware cookie updates now have an explicit cookie type.
 
 The original CI run failed at the TypeScript step and therefore did not execute the build. A new workflow run is required against the corrective commit; no passing result is claimed until GitHub reports it.
+
+
+## 25. Result generation requires a database transaction
+
+The current result-generation route performs a multi-stage operation: it reads published assessments and scores, calculates subject results, updates/inserts student subject result rows, updates/inserts report cards, deletes and recreates report-card subject rows, and finally writes an audit event. Several intermediate writes currently ignore returned errors. A failure midway can therefore leave a partially generated class result set.
+
+Do not release result generation against the reconstructed database until it is moved to one transactional database function or an equivalent transaction boundary. The function must:
+
+1. Verify the authenticated school administrator's active school membership (or accept a trusted server-authorized context only through a server-only function permission).
+2. Lock the target class/year/term result-generation scope to prevent concurrent duplicate runs.
+3. Verify published assessments, complete score coverage, weight totals and active grading scale.
+4. Reject any already-published report card before writing any result rows.
+5. Upsert subject results and report cards, replace report-card subject rows, and append the audit event atomically.
+6. Return a deterministic summary of generated students and subjects; on any failure, roll back the entire operation.
+
+This route is a known release blocker. Application-side sequential writes are not an acceptable substitute for a database transaction for bulk academic record generation.
