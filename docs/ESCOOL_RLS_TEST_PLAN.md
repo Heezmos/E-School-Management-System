@@ -373,3 +373,5 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Force the school profile update audit insert to fail; verify email, phone, address, city and country return to their exact previous values.
 - Force each restoration operation to fail; verify explicit reconciliation errors and no false success response.
 - Force the public school-application audit insert to fail after application creation; verify the application is deleted, or an explicit reconciliation error is returned if deletion fails.
+
+- Force platform-settings update or audit failure; verify both value and original updated_by/updated_at metadata are restored. Verify settings are removed if they did not exist before the attempted update.
