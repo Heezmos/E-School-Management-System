@@ -59,7 +59,16 @@ export async function POST(request: Request) {
     const { error: updateError } = await admin.from("schools").update(patch).eq("id", ctx.schoolId);
     if (updateError) return NextResponse.json({ error: "Unable to update school settings." }, { status: 500 });
     const { error: auditError } = await audit("update", "school", ctx.schoolId, old, patch);
-    if (auditError) return NextResponse.json({ error: "School settings changed, but audit logging failed. Reconciliation is required." }, { status: 500 });
+    if (auditError) {
+      const restore = await admin.from("schools")
+        .update(old)
+        .eq("id", ctx.schoolId);
+      return NextResponse.json({
+        error: restore.error
+          ? "School settings audit failed and the previous profile could not be restored. Reconciliation is required."
+          : "School settings were restored because audit logging failed."
+      }, { status: 500 });
+    }
     return NextResponse.json({ ok: true });
   }
 
