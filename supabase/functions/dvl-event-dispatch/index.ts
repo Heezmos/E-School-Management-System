@@ -15,7 +15,7 @@ Deno.serve(async(req:Request)=>{
  const serviceRoleKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!dispatchSecret||!sourceToken||!ingestUrl||!supabaseUrl||!serviceRoleKey)return reply({error:"Dispatcher secrets are not fully configured"},503);
  if(!constantTimeMatch(req.headers.get("x-eschool-dispatch-secret")??"",dispatchSecret))return reply({error:"Unauthorized"},401);
- const admin=createClient(supabaseUrl,serviceRoleKey,{auth:{persistSession:false,autoRefreshToken:false}});
+ const admin=createClient(supabaseUrl,serviceRoleKey,{db:{schema:"eschool"},auth:{persistSession:false,autoRefreshToken:false}});
  const{data:rows,error}=await admin.rpc("eschool_claim_dvl_events",{p_limit:20});
  if(error)return reply({error:"Could not claim E-School event batch"},500);
  if(!rows?.length)return reply({delivered:0,failed:0,held:0});
