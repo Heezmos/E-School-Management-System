@@ -1,4 +1,4 @@
--- Isolated, database-backed rate limit for unauthenticated failed-login events.
+-- Isolated, database-backed rate limit for public and security-event API endpoints.
 -- The bucket key is an HMAC generated server-side; raw IP addresses are not stored.
 
 create table if not exists eschool.api_rate_limits (
@@ -30,7 +30,11 @@ begin
     raise exception 'Invalid rate-limit parameters';
   end if;
 
-  if random() < 0.01 then\n    delete from eschool.api_rate_limits where updated_at < clock_timestamp() - interval '30 days';\n  end if;\n\n  insert into eschool.api_rate_limits
+  if random() < 0.01 then
+    delete from eschool.api_rate_limits where updated_at < clock_timestamp() - interval '30 days';
+  end if;
+
+  insert into eschool.api_rate_limits
     (bucket_key, window_started_at, request_count, updated_at)
   values (p_bucket_key, clock_timestamp(), 1, clock_timestamp())
   on conflict (bucket_key) do update
