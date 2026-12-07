@@ -21,7 +21,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { data: callerRoles, error: roleLookupError } = await supabase
+  const admin = createAdminClient();
+  const { data: callerRoles, error: roleLookupError } = await admin
     .from("user_school_roles")
     .select("role, school_id")
     .eq("user_id", user.id)
@@ -79,8 +80,6 @@ export async function POST(request: Request) {
   if (role === "student" && !String(body.student_number || "").trim()) {
     return NextResponse.json({ error: "Student number is required." }, { status: 400 });
   }
-
-  const admin = createAdminClient();
 
   // Validate the target school using privileged access only after verifying
   // the caller's trusted role. Never trust a school_id supplied by the browser.
