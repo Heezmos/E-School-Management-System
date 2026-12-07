@@ -91,4 +91,4 @@ end;
 $$;
 revoke all on function eschool.eschool_claim_dvl_events(integer) from public,anon,authenticated;
 grant execute on function eschool.eschool_claim_dvl_events(integer) to service_role;
-comment on table eschool.eschool_dvl_event_outbox is 'Private transactional outbox for E-School platform subscription and subscription-payment events; not a financial ledger.';
+comment on table eschool.eschool_dvl_event_outbox is 'Service-role-only transactional outbox for E-School platform subscription and subscription-payment events; not a financial ledger.';
