@@ -777,3 +777,10 @@ Additional changes now cover platform-level privileged operations:
 - Platform settings validate category-specific types and bounds, check existing settings, compensate on partial updates, refresh assessment reminders when configured, and audit the final change.
 
 These changes still do not make multi-table operations transactionally atomic. The final database baseline must provide transactional functions for user lifecycle, school approval, subscription replacement, support replies and platform settings where strict atomicity is required.
+
+
+### Vercel source-IP header verification
+
+Vercel's current Request Headers documentation identifies `x-forwarded-for` as the public client IP and states that Vercel overwrites this header to prevent IP spoofing. This supports the limiter when requests reach the deployment directly through Vercel. If a separate reverse proxy is later placed in front of Vercel, re-verify its trusted-proxy configuration because Vercel documents that it does not forward arbitrary external client-IP values by default.
+
+Reference: https://vercel.com/docs/headers/request-headers
