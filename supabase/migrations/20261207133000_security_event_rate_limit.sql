@@ -26,7 +26,7 @@ as $$
 declare
   allowed boolean;
 begin
-  if p_bucket_key is null or p_bucket_key !~ '^[a-f0-9]{64}$'
+  if p_bucket_key is null or p_limit is null or p_window_seconds is null or p_bucket_key !~ '^[a-f0-9]{64}$'
      or p_limit < 1 or p_limit > 100
      or p_window_seconds < 60 or p_window_seconds > 86400 then
     raise exception 'Invalid rate-limit parameters';
