@@ -55,7 +55,8 @@ export async function POST(req: Request) {
       .eq("id", classId)
       .eq("school_id", ctx.schoolId)
       .maybeSingle();
-    if (classError || !klass || klass.status !== "active") {
+    if (classError) return NextResponse.json({ error: "Unable to verify selected class." }, { status: 500 });
+    if (!klass || klass.status !== "active") {
       return NextResponse.json({ error: "The selected class is unavailable in this school." }, { status: 400 });
     }
   }
