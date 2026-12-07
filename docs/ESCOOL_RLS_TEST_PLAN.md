@@ -203,3 +203,18 @@ Expected: platform-level authority is sourced only from the trusted active role 
 - Simulated school lookup error must fail closed.
 
 Expected: only an explicit valid school/subscription state permits operational access; backend lookup failures never grant access by omission.
+
+
+## 13. Failed-login rate limiter
+
+- Send 8 failed-login event requests from the same trusted client IP inside 15 minutes; each request should be accepted only up to the configured limit.
+- Send the next request; expect HTTP 429 and a `Retry-After` header.
+- Send requests concurrently from the same IP; the atomic counter must not allow more than the configured limit.
+- Send requests from two distinct source IPs; counters must be independent.
+- Submit malformed JSON, a body larger than 2 KiB, and an invalid/missing source IP; expect bounded 4xx/503 responses and no audit-log write.
+- Simulate limiter RPC failure or missing function; expect fail-closed HTTP 503, never fallback to an unbounded audit insert.
+- Verify the limiter table cannot be selected/inserted/updated by `anon` or `authenticated`; verify only the service-role RPC can consume a bucket.
+- Verify raw IP values are not stored in the limiter table and that the HMAC key is never exposed to browser bundles.
+- In the deployed Vercel environment, verify `x-forwarded-for` is set by the trusted platform proxy and cannot be spoofed by a caller-supplied header.
+
+Expected: no more than eight unauthenticated failed-login events per source IP in a 15-minute window, with atomic enforcement across serverless instances.
