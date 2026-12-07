@@ -77,7 +77,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: announcementError?.message || "Unable to publish announcement." }, { status: 400 });
   }
 
-  const recipients = await resolveAnnouncementRecipients(ctx.schoolId, "class", ["student", "parent"], classId);
+  let recipients: string[];\n  try {\n    recipients = await resolveAnnouncementRecipients(ctx.schoolId, "class", ["student", "parent"], classId);\n  } catch {\n    const rollback = await admin.from("announcements").delete().eq("id", announcement.id).eq("school_id", ctx.schoolId);\n    if (rollback.error) {\n      console.error("Teacher announcement rollback failed after recipient lookup error", { announcementId: announcement.id, rollbackError: rollback.error.message });\n      return NextResponse.json({ error: "Announcement recipient lookup failed and requires platform reconciliation." }, { status: 500 });\n    }\n    return NextResponse.json({ error: "Unable to resolve the announcement audience." }, { status: 500 });\n  }
   if (recipients.length) {
     const { error: notificationError } = await admin
       .from("announcement_notifications")
@@ -108,7 +108,7 @@ export async function POST(req: Request) {
 
   if (auditError) {
     if (recipients.length) {
-      await admin.from("announcement_notifications").delete().eq("announcement_id", announcement.id);
+      const { error: notificationCleanupError } = await admin.from("announcement_notifications").delete().eq("announcement_id", announcement.id);\n      if (notificationCleanupError) {\n        console.error("Teacher announcement notification rollback failed after audit error", { announcementId: announcement.id, auditError: auditError.message, cleanupError: notificationCleanupError.message });\n        return NextResponse.json({ error: "Announcement audit failed and requires platform reconciliation." }, { status: 500 });\n      }
     }
     const rollback = await admin.from("announcements").delete().eq("id", announcement.id).eq("school_id", ctx.schoolId);
     if (rollback.error) {
