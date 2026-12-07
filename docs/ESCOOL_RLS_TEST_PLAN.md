@@ -192,3 +192,14 @@ Expected: recipient sets are correct, tenant boundaries hold, notification failu
 - A user cannot obtain platform super-admin status through user metadata or request-body role fields.
 
 Expected: platform-level authority is sourced only from the trusted active role record; school membership ambiguity applies only to non-platform users.
+
+
+## 12. School subscription entitlement failure tests
+
+- Active school with no subscription row follows the explicitly approved no-subscription product state.
+- Active school with active/trial/past-due subscription inside its end/grace window can operate.
+- Suspended, expired, cancelled, or overdue subscription is restricted.
+- Simulated subscription lookup error must not be treated as an absent subscription and must not grant access.
+- Simulated school lookup error must fail closed.
+
+Expected: only an explicit valid school/subscription state permits operational access; backend lookup failures never grant access by omission.
