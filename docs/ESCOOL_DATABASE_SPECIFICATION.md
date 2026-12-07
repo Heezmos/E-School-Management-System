@@ -578,3 +578,20 @@ Similarly, school applications use `rejected` as a review outcome, while earlier
 - Critical audit inserts are ignored in several routes. Decide which business operations require mandatory audit evidence and fail closed or transactionally record the audit for those operations.
 
 These are not merely column-name issues; they are consistency and security requirements that must shape the database API before production use.
+
+
+## 19. School-admin page relationship contract (7 December 2026)
+
+Page-level embedded selects confirm the following relationship graph and fields:
+
+- `students` → `student_enrollments` → `academic_years` and `classes`; student list uses `student_number`, `admission_number`, `first_name`, `last_name`, `status`, `created_at`.
+- `teachers` → `profiles`; assignment rows embed `teachers`, `academic_years`, `terms`, `classes`, `subjects`.
+- `guardians` → `profiles`; `student_guardians` embeds guardians and students, and reads `relationship`, `is_primary`, `can_receive_notifications`.
+- `classes` → `academic_years` and `class_levels`; class UI reads `code`, `capacity`, `status`.
+- `assessments` → `classes`, `subjects`, `teachers` → `profiles`, and `student_scores`. Assessment review uses `created_at`, `assessment_date`, `maximum_score`, `weight_percentage`, `status`.
+- `attendance_sessions` → `classes`, `terms`, and `attendance_records`; attendance review reads per-record `status`.
+- `report_cards` → `students`, `classes`, `terms`; report-card review reads `overall_percentage`, `overall_grade`, `class_position`, `status`, `created_at`.
+
+These embedded joins require actual foreign keys with unambiguous relationship names. When a tenant-owned table references another tenant-owned table, create composite tenant foreign keys and index both the referenced and referencing columns. Do not rely on Supabase relationship inference from UUID columns alone if it can produce ambiguous or cross-school relationships.
+
+The current schema specification now includes the API write fields and these page relationship fields, but a final complete column matrix still requires a final pass across the remaining Super Admin, teacher, parent and student page loaders, plus the support and analytics pages.
