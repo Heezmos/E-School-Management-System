@@ -150,3 +150,53 @@ The committed hardening migrations also reference:
 - Live schema and migration history: not verified.
 - New database project or migrations applied: none.
 - Production data changed: none.
+
+
+## Expanded application query inventory (7 December 2026)
+
+A second pass inspected the school, super-admin, teacher, parent and student page
+loaders in addition to the API handlers. It confirms that the application
+directly queries the following additional areas:
+
+- School dashboard: students, teachers, classes, guardians, academic years,
+  assessments and report cards.
+- School setup and timetable: academic years, terms, class levels, school
+  calendar events, class timetable entries, classes, subjects and teachers.
+- School users: profiles and user-school role assignments.
+- Super-admin: schools, school applications, subscriptions, subscription
+  plans, payments, support tickets and audit logs.
+- Teacher portal: teachers, teacher assignments, classes, terms, subjects,
+  assessments, student enrollments, student scores, attendance records,
+  announcements, announcement notifications and teacher remarks.
+- Parent portal: guardians, student-guardian links, student enrollments,
+  attendance records, announcements/notifications, report cards and teacher
+  remarks.
+- Student portal: student enrollments, classes, assessments, scores,
+  attendance records, announcements/notifications, report cards, timetable
+  entries and teacher remarks.
+
+The combined source-derived inventory currently covers 38 distinct tables
+across identity/tenancy, school operations, academics, assessment/results,
+attendance, communications/support and subscriptions. The application also
+calls `refresh_assessment_reminders()`.
+
+This is a stronger application dependency inventory, but it is still not a
+database specification. Exact column types, defaults, foreign keys, indexes,
+triggers, enum definitions, storage usage, realtime subscriptions and all
+RLS predicates must be derived from the full source and verified with
+role-based tests before a fresh-install baseline is approved.
+
+## Shared-project schema decision
+
+The replacement backend is being prepared inside the existing DVL Projects
+Supabase project under a dedicated `eschool` namespace. Existing EziGo,
+Ecofarms and DVL Connect schemas/tables are not to be moved or modified.
+
+The namespace has been created with no E-School tables yet. Its API exposure
+and grants remain intentionally closed pending the reviewed baseline and RLS
+policies. A schema name alone is not a security boundary: the eventual design
+must combine explicit grants, RLS on every exposed table, tenant-scoped
+authorization, and server-only use of service-role credentials.
+
+EduBridge is planned as a future module within E-School, not a separate
+venture or an independently provisioned database.
