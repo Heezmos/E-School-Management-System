@@ -817,3 +817,14 @@ School support ticket creation and school-admin replies now validate bounded inp
 The shared role resolver redirects users with the workflow-only Auth metadata flag `must_change_password=true` to the password-change page. The password-change UI now requires at least 12 characters, preserves existing user metadata, clears the flag after a successful change, and emits an authenticated `password_changed` or `password_recovered` security event. The security-event endpoint now accepts the recovery event only for an authenticated user. The account password API also clears the flag and enforces the same minimum.
 
 The metadata flag is not an authorization claim and must never be used in RLS or privileged access decisions.
+
+
+## 35. Build reproducibility and dependency lock
+
+The repository currently has no committed package lockfile. The CI workflow therefore uses `npm install` and describes this as transitional; it runs TypeScript and production build checks but does not execute automated integration tests. A local attempt to generate a lockfile could not reach the npm registry and no lockfile was fabricated.
+
+Before production release:
+- Generate and commit `package-lock.json` from the canonical repository environment.
+- Replace CI `npm install` with `npm ci`.
+- Pin dependency versions and review the resolved dependency tree for security advisories.
+- Add automated tests for the database-backed functions and route-level tenant isolation; the current RLS test plan is a required test specification, not evidence that tests have already run.
