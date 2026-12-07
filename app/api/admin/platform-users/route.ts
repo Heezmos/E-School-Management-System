@@ -83,22 +83,51 @@ export async function PATCH(request: Request) {
     if (userReadError || !existingUser.user) {
       return NextResponse.json({ error: "Unable to verify target Auth user." }, { status: 500 });
     }
+    const { error: intentAuditError } = await admin.from("audit_logs").insert({
+      user_id: ctx.user.id,
+      school_id: schoolId,
+      action: "platform_user_password_reset_requested",
+      entity_type: "platform_user",
+      entity_id: userId,
+      new_values: { must_change_password: true },
+      reason: "Super Admin initiated a password reset; Auth update outcome follows"
+    });
+    if (intentAuditError) {
+      return NextResponse.json({ error: "Password reset was not attempted because its audit intent could not be recorded." }, { status: 500 });
+    }
+
     const metadata = { ...(existingUser.user.user_metadata || {}), must_change_password: true };
     const { error: resetError } = await admin.auth.admin.updateUserById(userId, {
       password,
       user_metadata: metadata
     });
-    if (resetError) return NextResponse.json({ error: "Unable to reset user password." }, { status: 400 });
+    if (resetError) {
+      const failureAudit = await admin.from("audit_logs").insert({
+        user_id: ctx.user.id,
+        school_id: schoolId,
+        action: "platform_user_password_reset_failed",
+        entity_type: "platform_user",
+        entity_id: userId,
+        reason: "Auth rejected the password reset after the request was audited"
+      });
+      return NextResponse.json({
+        error: failureAudit.error
+          ? "Password reset failed and the failure audit could not be recorded. Reconciliation is required."
+          : "Unable to reset user password."
+      }, { status: 400 });
+    }
 
-    const { error: auditError } = await admin.from("audit_logs").insert({
+    const { error: completionAuditError } = await admin.from("audit_logs").insert({
       user_id: ctx.user.id,
       school_id: schoolId,
-      action: "platform_user_password_reset",
+      action: "platform_user_password_reset_completed",
       entity_type: "platform_user",
       entity_id: userId,
       reason: "Super Admin reset user password and required password change"
     });
-    if (auditError) return NextResponse.json({ error: "Password was reset, but audit logging failed. Reconciliation is required." }, { status: 500 });
+    if (completionAuditError) {
+      return NextResponse.json({ error: "Password reset completed, but the completion audit event failed. The prior request event is preserved for reconciliation." }, { status: 500 });
+    }
     return NextResponse.json({ ok: true });
   }
 
