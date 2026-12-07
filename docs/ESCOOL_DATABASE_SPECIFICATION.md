@@ -431,3 +431,10 @@ The Super Admin subscription endpoint has been corrected in the release-preparat
 - It checks audit-log writes after create and status changes; an audit failure is reported instead of silently returning success.
 
 This is still a compensating workflow, not a single database transaction. The final database baseline should provide a narrowly permissioned transactional RPC that locks the school subscription state, cancels/replaces the current subscription, writes the audit event and commits atomically. Until that RPC and its role tests exist, the endpoint must remain behind the draft release gate.
+
+
+## 23. Public school application endpoint hardening and remaining abuse controls
+
+The public application route now rejects malformed JSON, caps the request body, validates field lengths and email format, and checks errors when reading the application-enabled setting and duplicate-submission query. This prevents infrastructure/database read failures from being mistaken for an open application window or a clean duplicate check.
+
+The current duplicate check is still a read-then-insert sequence and is vulnerable to simultaneous duplicate submissions. It is not a rate limiter. The completed baseline must add a database-atomic submission operation (transaction/RPC with an advisory lock or idempotency key) and a bounded rate-limit mechanism. If request fingerprints are stored, persist only a privacy-preserving hash with a short retention period, not raw IP addresses. The public route must not be considered abuse-resistant until those controls and concurrency tests are in place.
