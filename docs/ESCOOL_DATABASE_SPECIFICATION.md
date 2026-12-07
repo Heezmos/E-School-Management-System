@@ -1,0 +1,180 @@
+# E-School database specification — source audit
+
+**Status:** Architecture and dependency specification; not yet an executable baseline  
+**Audit date:** 7 December 2026  
+**Repository:** `Heezmos/E-School-Management-System`, branch `main`  
+**Target namespace:** `eschool` in Supabase project `DVL Projects` (`dadjxxjqqprzlroltpra`)
+
+## 1. Purpose and safety boundary
+
+This document converts the currently accessible application source into a database-object inventory and implementation contract. It is not a schema dump and must not be treated as a ready-to-run SQL migration.
+
+The previous E-School Supabase project reference in `.env.example` is `ialobcshxbesmncngixx`; it is not visible in the currently connected Supabase account. The original production schema, migration history, RLS policies, data, storage configuration and backups have therefore not been verified. No claim is made that the former database has been recovered.
+
+The current shared DVL Supabase project already contains DVL Connect, EziGo and Ecofarms objects. A read-only inventory confirmed that none of the 38 E-School application table names listed below currently exists in `public`. The `eschool` namespace exists and is empty. Do not create E-School objects in `public`, rename shared objects, or modify other venture schemas.
+
+## 2. Application database contract
+
+### 2.1 Identity and tenant foundation
+
+| Object | Responsibility | Required design |
+|---|---|---|
+| `profiles` | App-facing profile details linked to Auth user | Primary key must map to `auth.users.id`; no password or secret material |
+| `schools` | Tenant root and school lifecycle | Stable UUID; lifecycle/status; school identity/contact settings |
+| `user_school_roles` | User-to-school role membership | FK to Auth user and school; constrained role enum/check; active state; tenant scope |
+| `school_applications` | Public onboarding requests | Pending/reviewed lifecycle; duplicate and abuse controls |
+| `platform_settings` | Platform-wide settings | Strict key/value contract; super-admin-only write path |
+| `audit_logs` | Append-only business/security audit | Actor, tenant, action, entity, before/after values, reason and timestamp |
+
+Role values currently encoded by the application: `super_admin`, `school_admin`, `teacher`, `parent`, `student`. Do not authorize using user-editable Auth `user_metadata`. The current `must_change_password` flag is stored in user metadata and is a workflow gate only, not an authorization claim.
+
+### 2.2 Academic structure and school operations
+
+| Object | Responsibility | Tenant key / dependencies |
+|---|---|---|
+| `academic_years` | School academic-year periods | `school_id`; school-scoped date range |
+| `terms` | Terms within an academic year | `school_id`, `academic_year_id` |
+| `class_levels` | School grade/form levels | `school_id` |
+| `classes` | Class groups | `school_id`, `academic_year_id`, `class_level_id` |
+| `subjects` | Curriculum subjects | `school_id` |
+| `students` | Student identity and admission profile | `school_id`, optional `profile_id` |
+| `student_enrollments` | Student placement by year/class | `school_id`, `student_id`, `academic_year_id`, `class_id` |
+| `guardians` | Parent/guardian identity | `school_id`, optional `profile_id` |
+| `student_guardians` | Student/guardian relationship | `school_id`, `student_id`, `guardian_id` |
+| `teachers` | Teacher identity and employment | `school_id`, optional `profile_id` |
+| `teacher_assignments` | Teacher/class/subject assignment | `school_id`, `teacher_id`, `class_id`, `subject_id`, `academic_year_id`, optional `term_id` |
+| `class_timetable_entries` | Timetable slots | `school_id`, class/subject/teacher and time fields |
+| `school_calendar_events` | School calendar events | `school_id`; event date range and audience |
+
+### 2.3 Assessment, results, attendance
+
+| Object | Responsibility | Tenant key / dependencies |
+|---|---|---|
+| `assessment_categories` | Assessment type/category | `school_id` |
+| `assessments` | Assessment definitions | `school_id`, class/subject/year/term and category |
+| `student_scores` | Student assessment marks | `school_id`, `assessment_id`, `student_id` |
+| `grading_scales` | Named grading scale | `school_id` |
+| `grade_bands` | Score-to-grade bands | `school_id`, `grading_scale_id` |
+| `student_subject_results` | Aggregated subject result | `school_id`, student/subject/year/term |
+| `report_cards` | Generated student term report | `school_id`, student/year/term/class |
+| `report_card_subjects` | Subject rows on report card | `school_id`, `report_card_id`, subject |
+| `attendance_sessions` | Class attendance event per date | `school_id`, year/term/class/date |
+| `attendance_records` | Student attendance per session | `school_id`, `attendance_session_id`, `student_id` |
+| `teacher_remarks` | Teacher observations on students | `school_id`, student, teacher and academic period |
+
+### 2.4 Communications, support and subscriptions
+
+| Object | Responsibility | Tenant key / dependencies |
+|---|---|---|
+| `announcements` | School/role/class communications | `school_id`; author and audience |
+| `announcement_notifications` | Recipient inbox/read state | `school_id`, recipient and announcement |
+| `support_tickets` | Support request records | Tenant and requester context; explicit platform-vs-school scope |
+| `support_ticket_messages` | Ticket conversation | FK to ticket; inherit ticket tenant scope |
+| `subscription_plans` | Platform-defined plans | Platform-owned; not tenant-editable |
+| `school_subscriptions` | School subscription lifecycle | `school_id`, plan, status and date fields |
+| `subscription_payments` | Subscription payment history | `school_id`, subscription and payment reference |
+
+**Database function:** `refresh_assessment_reminders()`, called from the Super Admin settings route. Its signature, behaviour, side effects and execute grants must be recovered before it is recreated.
+
+The list contains 38 table dependencies and one function dependency, derived from API routes, server-rendered page loaders and the existing hardening migration. It does not assert the complete column-level schema.
+
+## 3. Source-level query coverage
+
+The audit inspected the 36 API route files and all role portal page loaders, plus the shared Supabase/auth libraries. Important route-to-data dependencies include:
+
+- School setup and academic structure: `schools`, `academic_years`, `terms`, `class_levels`, `classes`, `subjects`.
+- Student enrolment and guardian links: `students`, `student_enrollments`, `guardians`, `student_guardians`.
+- Teacher operations: `teachers`, `teacher_assignments`, `assessments`, `student_scores`, `attendance_sessions`, `attendance_records`, `teacher_remarks`.
+- Results generation: `grading_scales`, `grade_bands`, `student_subject_results`, `report_cards`, `report_card_subjects`.
+- Super-admin operations: schools, applications, roles, subscriptions, payments, support, settings and audit.
+- Parent/student portals: enrolments, timetable, calendar, announcements, attendance, report cards and remarks.
+
+The application also has browser-side and server-side paths that query the same database objects. Any schema migration must update both classes of caller, generated types, embedded relationship selects and all joins consistently.
+
+## 4. Existing code contracts that must be corrected or preserved
+
+### Preserve
+- Supabase Auth remains in the managed `auth` schema.
+- Browser and SSR clients use the publishable key and cookie-backed Auth sessions.
+- The service-role key is server-only and must never be put in a `NEXT_PUBLIC_` variable.
+- The current app's multi-school guard must not be removed; a deliberate school-selection workflow is needed before multi-school memberships can be supported.
+- School data access must always be tenant-scoped using a verified active membership.
+
+### Correct before production use
+1. `app/api/admin/users/invite/route.ts` selects the caller's active role with `limit(1)`, without deterministic school selection. This can select an unintended membership for multi-role/multi-school users.
+2. That route creates the Auth user and then performs multiple independent database writes. It ignores the profile-upsert and audit-insert errors and attempts cleanup only after later failures. Onboarding needs an atomic server-side transaction/RPC or a compensating workflow with checked results and reliable cleanup.
+3. The school-admin invitation path must verify the requested school is exactly the caller's authorized school. Super-admin invitation must verify the selected school exists and is active/eligible.
+4. Every service-role route must independently authenticate and authorize the caller before using privileged access. Service-role access bypasses RLS; it is not a substitute for tenant authorization.
+5. `lib/school-access.ts` uses service-role reads. All call paths must first establish a trusted user and school membership; the school ID must never be trusted solely because it was supplied by the browser.
+6. Public school applications need rate limiting, request-size limits, duplicate protection that cannot be raced, and narrowly scoped privileged operations.
+7. Check every critical audit insert result; do not report a successful mutation if the audit record failed where auditability is mandatory.
+8. Review the account metadata password-change flag as a workflow indicator only. Do not turn user-editable metadata into an authorization mechanism.
+
+## 5. Integrity rules explicitly implied by committed hardening SQL
+
+The existing hardening migration proposes the following uniqueness rules. They must be checked against real data and final business rules before adoption:
+
+- One active `user_school_roles` row per `(user_id, school_id, role)`.
+- One `student_guardians` relationship per `(school_id, student_id, guardian_id)`.
+- One active enrolment per `(school_id, student_id, academic_year_id)`.
+- One score per `(school_id, assessment_id, student_id)`.
+- One report card per `(school_id, student_id, academic_year_id, term_id, class_id)`.
+- One attendance session per `(school_id, academic_year_id, term_id, class_id, attendance_date)`.
+- One attendance record per `(attendance_session_id, student_id)`.
+
+These unique indexes are not a substitute for foreign keys or tenant-safe composite references. For example, a score's assessment and student must belong to the same school; an attendance record's student must belong to the same school as its attendance session. Enforce these invariants in the database, not only in UI filtering.
+
+## 6. Proposed tenancy and access model
+
+- Every school-owned table has a non-null `school_id`, except child tables where the design intentionally inherits tenant ownership through a parent FK and the database enforces that relationship.
+- Use composite unique keys and composite foreign keys where needed to prevent cross-school references (e.g. `(school_id, student_id)` and `(school_id, class_id)`).
+- Store memberships in `eschool.user_school_roles`; roles are constrained to the five supported role names.
+- Use RLS policies that join verified membership records using `(select auth.uid())`. A generic `TO authenticated` policy without a tenant predicate is insufficient.
+- UPDATE policies require both `USING` and `WITH CHECK` so users cannot move records across tenants.
+- A super-admin bypass, if required, must use a database-controlled role assignment that ordinary users cannot set themselves. Do not trust `user_metadata` or request-body role strings.
+- Service-role functions and routes must enforce the same authorization explicitly because service-role requests bypass RLS.
+- Private implementation helpers should live in a non-exposed schema. Keep `eschool` out of Data API exposed schemas until grants, RLS, views and function permissions are reviewed as a single release.
+- Any view exposed through the Data API must use security-invoker behaviour where supported or remain inaccessible to browser roles.
+- Every function must have explicit execute grants. Review SECURITY DEFINER functions individually; use invoker security unless there is a documented, tested need for elevated execution.
+- Keep audit storage append-only through database-enforced controls. Review the old event triggers before adopting; do not attach unreviewed triggers to Supabase-managed `auth` tables.
+
+## 7. Important distinction: the app currently targets `public`
+
+The code uses default Supabase queries such as `.from("students")`, `.from("user_school_roles")` and `.from("schools")`. These resolve to the default schema. The planned `eschool` namespace will not work until every caller is updated to explicitly use `.schema("eschool")` or a deliberately configured client schema.
+
+This is a coordinated application migration, not merely a DDL change. A compatibility layer that leaves the E-School data in `public` would undermine the chosen schema isolation. Do not silently fall back to `public` for missing tables.
+
+## 8. Migration work plan
+
+1. Recover the original E-School project's schema-only dump, migration history and backup status if the old project can be restored. Prefer recovery over guessing.
+2. Complete the column-level audit of every query: selected columns, filter/order columns, insert/update payload keys, relationship joins and RPC signatures.
+3. Design exact SQL types, defaults, nullability, constraints, FKs, composite tenant keys, indexes, triggers and enums.
+4. Build a fresh-install migration set for `eschool` only, with private helper schema where needed. Do not alter existing DVL venture objects.
+5. Add RLS and grants in the same migration set as the tables. Keep Data API exposure disabled until the policies are verified.
+6. Test with at least two schools and users in each role. Include negative tests for cross-school reads, inserts, updates, deletes, ID substitution, role escalation and multi-school membership.
+7. Test all service-role routes with unauthorized, wrong-school, missing-membership and multi-membership callers.
+8. Generate TypeScript database types from the tested schema and update all clients, pages, APIs, embedded joins and RPC calls.
+9. Run lint/type-check/build, migration replay from an empty database, security advisors and integration tests.
+10. Only after all checks pass, configure Data API exposure and deploy the application with the confirmed project URL and publishable key. The service-role key remains a server-only Vercel secret.
+
+## 9. Explicit non-goals
+
+- Do not create a new paid Supabase project or change billing without approval.
+- Do not modify DVL Connect, EziGo, Ecofarms or DVL Management Hub schemas.
+- Do not copy the previous E-School hardening migrations verbatim.
+- Do not claim the old E-School data was restored.
+- Do not enable the Data API for `eschool` while it is empty or lacks reviewed RLS.
+- Do not deploy a half-migrated application.
+
+## 10. Verification snapshot
+
+Read-only checks against `DVL Projects` (`dadjxxjqqprzlroltpra`) confirm:
+
+- `eschool` schema exists.
+- `eschool` contains zero tables.
+- `service_role` has schema USAGE; `anon` and `authenticated` do not.
+- None of the 38 E-School application table names exists in `public`.
+- Existing DVL venture schemas/tables are present and must remain untouched.
+- No E-School application migration has been deployed to this project.
+
+**Conclusion:** the schema boundary is safely prepared, but a reliable E-School backend requires a recovered or fully reconstructed column-level schema and a coordinated app refactor. This document is the specification checkpoint for that work; it is not a completion claim.
