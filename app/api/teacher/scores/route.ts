@@ -90,6 +90,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "One or more student scores are invalid or outside your assigned class." }, { status: 400 });
   }
 
+  const { data: previousScores, error: previousScoresError } = await admin
+    .from("student_scores")
+    .select("*")
+    .eq("school_id", ctx.schoolId)
+    .eq("assessment_id", assessment.id)
+    .in("student_id", studentIds);
+  if (previousScoresError) {
+    return NextResponse.json({ error: "Unable to snapshot existing scores before saving." }, { status: 500 });
+  }
+
   const { error: scoreError } = await admin
     .from("student_scores")
     .upsert(rows, { onConflict: "school_id,assessment_id,student_id" });
@@ -104,8 +114,18 @@ export async function POST(request: Request) {
     metadata: { students: rows.length }
   });
   if (auditError) {
+    const removeBatch = await admin.from("student_scores")
+      .delete()
+      .eq("school_id", ctx.schoolId)
+      .eq("assessment_id", assessment.id)
+      .in("student_id", studentIds);
+    const restorePrevious = removeBatch.error || !previousScores?.length
+      ? { error: removeBatch.error }
+      : await admin.from("student_scores").insert(previousScores);
     return NextResponse.json({
-      error: "Scores were saved, but the audit record could not be written. Platform reconciliation is required before proceeding."
+      error: removeBatch.error || restorePrevious.error
+        ? "Score audit failed and the previous score set could not be fully restored. Reconciliation is required."
+        : "Scores were restored to their previous state because audit logging failed."
     }, { status: 500 });
   }
 
