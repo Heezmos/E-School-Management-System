@@ -64,8 +64,8 @@ export async function POST(request: Request) {
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !schoolId || !firstName || !lastName) {
     return NextResponse.json({ error: "Name, valid email and school are required." }, { status: 400 });
   }
-  if (temporaryPassword.length < 8) {
-    return NextResponse.json({ error: "Temporary password must be at least 8 characters." }, { status: 400 });
+  if (temporaryPassword.length < 12 || temporaryPassword.length > 256) {
+    return NextResponse.json({ error: "Temporary password must be between 12 and 256 characters." }, { status: 400 });
   }
 
   const allowed = isSuperAdmin ? SUPER_ADMIN_ASSIGNABLE.has(role) : SCHOOL_ADMIN_ASSIGNABLE.has(role);
