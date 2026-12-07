@@ -243,3 +243,20 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Confirm missing/invalid proxy IP or limiter RPC failure returns HTTP 503 and no application is inserted.
 - Verify request-size and per-field limits remain enforced before database writes.
 - Race duplicate applications to validate the eventual database idempotency/duplicate constraint; this remains a release blocker until implemented.
+
+
+## 15. Privileged school operations
+
+- Force each prerequisite lookup (teacher, assignment, school, year, class, subject, term, enrolment, capacity) to fail; expect an explicit server error and no mutation.
+- Attempt to create a teacher assignment with a foreign-school teacher, class, subject, year or term; expect rejection.
+- Attempt to assign inactive teachers, classes or subjects; expect rejection.
+- Race duplicate active teacher assignments; the final database unique constraint must prevent duplicates.
+- Attempt to enrol a student in a class from a different school or academic year; expect rejection.
+- Force previous-enrolment closure, new-enrolment insert and audit writes to fail in turn; verify compensation and reconciliation responses.
+- Attempt to exceed class capacity concurrently; final capacity enforcement must be database-transactional.
+- Attempt to set an invalid academic-year/term date range or invalid status; expect rejection.
+- Force school setup, teacher assessment, teacher score and attendance audit inserts to fail; verify no endpoint returns success and all documented rollback/reconciliation paths are exercised.
+- Attempt duplicate student IDs, out-of-range scores, oversized score/attendance payloads, and incomplete attendance lists; expect bounded validation errors.
+- Race teacher assessment submit and school-admin approve/publish transitions; only valid conditional state transitions should succeed.
+
+**Remaining release requirement:** implement database-backed transaction functions for operations that span multiple rows or require atomic business-write-plus-audit behavior. Application compensation is not equivalent to a database transaction.
