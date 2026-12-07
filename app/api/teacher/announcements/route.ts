@@ -37,9 +37,8 @@ export async function POST(req: Request) {
     .eq("status", "active")
     .maybeSingle();
 
-  if (teacherError || !teacher) {
-    return NextResponse.json({ error: "Active teacher profile not found." }, { status: 404 });
-  }
+  if (teacherError) return NextResponse.json({ error: "Unable to verify teacher profile." }, { status: 500 });
+  if (!teacher) return NextResponse.json({ error: "Active teacher profile not found." }, { status: 404 });
 
   const { data: assignment, error: assignmentError } = await admin
     .from("teacher_assignments")
@@ -51,9 +50,8 @@ export async function POST(req: Request) {
     .limit(1)
     .maybeSingle();
 
-  if (assignmentError || !assignment) {
-    return NextResponse.json({ error: "You can only announce to an assigned class." }, { status: 403 });
-  }
+  if (assignmentError) return NextResponse.json({ error: "Unable to verify class assignment." }, { status: 500 });
+  if (!assignment) return NextResponse.json({ error: "You can only announce to an assigned class." }, { status: 403 });
 
   const { data: announcement, error: announcementError } = await admin
     .from("announcements")
