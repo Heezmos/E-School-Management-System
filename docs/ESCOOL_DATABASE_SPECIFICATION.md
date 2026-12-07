@@ -670,3 +670,25 @@ The teacher invitation path now initializes both teacher status fields to active
 - `employment_status`: employment lifecycle state used by school administration and staffing views.
 
 The schema should constrain these fields independently and the UI/API must not treat one as a substitute for the other.
+
+
+## 23. Announcement delivery and security-event findings
+
+### Announcement delivery
+The announcement recipient resolver now fails closed when any required recipient lookup fails instead of silently returning an incomplete recipient list. Class-scoped recipient resolution also honours the requested role list, so a teacher's student/parent announcement is not also delivered to teachers and school administrators unless those roles are explicitly included.
+
+Both teacher and school-admin announcement routes now:
+- validate title/message and future expiry date;
+- validate class ownership for school-admin class announcements;
+- check recipient-resolution errors;
+- check notification insert errors;
+- record a corresponding audit event;
+- attempt rollback rather than returning false success when notification or audit writes fail.
+
+This is still compensating logic, not a substitute for a transaction. The database release should provide a transaction-backed announcement publication function that creates the announcement, resolves recipients, inserts notifications and writes audit evidence atomically.
+
+### Notification tenant model
+The current write payload for `announcement_notifications` contains `announcement_id` and `user_id`, not a `school_id`. The preferred baseline is therefore to derive tenant scope through the referenced announcement, with an FK to the announcement and a unique key on `(announcement_id, user_id)`. RLS must require the current user to be the notification recipient and must ensure the referenced announcement is visible to that user. Do not add a mandatory redundant `school_id` unless all inserts, composite FKs and RLS policies are updated consistently.
+
+### Public security-event route
+The unauthenticated `login_failed` security-event endpoint writes through the service-role client and accepts an email value for attribution. It currently has no application-level rate limit. Before release, constrain payload size and email length, apply rate limiting (edge/WAF or a dedicated private database mechanism), and ensure public events cannot flood the append-only audit log. Authenticated security events must continue to derive identity from the Auth session, never from caller-supplied user IDs or email.
