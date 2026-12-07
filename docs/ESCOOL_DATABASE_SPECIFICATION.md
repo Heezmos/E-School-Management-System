@@ -467,3 +467,65 @@ Do not release result generation against the reconstructed database until it is 
 6. Return a deterministic summary of generated students and subjects; on any failure, roll back the entire operation.
 
 This route is a known release blocker. Application-side sequential writes are not an acceptable substitute for a database transaction for bulk academic record generation.
+
+
+## 17. Expanded API write contracts and integrity requirements (7 December 2026)
+
+This pass reviewed the complete query/write lines in the onboarding, school setup, result generation, teacher score, teacher attendance, announcement, public application and subscription routes. The following fields are additional confirmed write payloads or relationship dependencies. They must be included in the exact column/type specification before DDL is drafted.
+
+### 17.1 Identity and onboarding
+
+- `profiles`: `id`, `first_name`, `last_name`, `email`, `phone`, `is_active`, `updated_at`.
+- `teachers`: `school_id`, `profile_id`, `teacher_number`, `employment_status`, `hire_date`, `specialization`.
+- `guardians`: `school_id`, `profile_id`, `occupation`, `address`.
+- `students`: `school_id`, `profile_id`, `student_number`, `admission_number`, `first_name`, `middle_name`, `last_name`, `date_of_birth`, `gender`, `admission_date`, `status`.
+- `user_school_roles`: `user_id`, `school_id`, `role`, `is_active`.
+
+The invitation workflow currently creates the Auth user and then separately writes membership, profile, role-specific teacher/guardian/student rows and an audit row. It does not consistently check every profile/audit write error. This is a release blocker: the rebuilt backend should use one transaction-backed onboarding RPC or a durable idempotent saga with explicit compensation, and it must never return success if required profile, membership or audit writes fail.
+
+### 17.2 Academic setup and result generation
+
+- `schools`: setup reads and updates `email`, `phone`, `address`, `city`, `country`; school creation also writes `name`, `slug`, `school_code`, `status`.
+- `academic_years`: `school_id`, `name`, `start_date`, `end_date`, `is_current`, `status`. Creating a current year first clears the current flag on other years in that school.
+- `terms`: `school_id`, `academic_year_id`, `name`, `sequence_number`, `start_date`, `end_date`, `status`.
+- `class_levels`: `school_id`, `name`, `code`, `sequence_number`.
+- `student_subject_results`: generator reads and writes `school_id`, `student_id`, `academic_year_id`, `term_id`, `class_id`, `subject_id`, `percentage`, `grade_band_id` and the other result fields from the generator payload.
+- `report_cards`: generator uses `school_id`, `student_id`, `academic_year_id`, `term_id`, `class_id`, `overall_percentage`, `overall_grade`, `status`, `generated_at`, `approved_at`, `approved_by`, `published_at`, `updated_at`.
+- `report_card_subjects`: `report_card_id`, `subject_id`, `percentage`, `grade`.
+
+Result generation currently performs many sequential writes, deletes old report-card subject rows and updates/inserts result rows without one encompassing transaction. It may leave a partial result set if a later operation fails. The baseline must be paired with a transaction-backed result-generation function or an equivalent atomic server operation, with published report cards immutable except through a controlled correction process.
+
+### 17.3 Teacher operations
+
+- `assessments`: teacher score route reads `id`, `class_id`, `academic_year_id`, `maximum_score`, `weight_percentage`, `status`, scoped by `school_id` and `teacher_id`.
+- `student_scores`: writes `school_id`, `assessment_id`, `student_id`, `raw_score`, `percentage_score`, `weighted_score`, `teacher_remark`, `entered_by`, `updated_at`.
+- `teacher_assignments`: attendance route checks `id`, `academic_year_id`, `term_id`, `class_id`, scoped by `school_id`, `teacher_id`, `status`.
+- `attendance_sessions`: `school_id`, `academic_year_id`, `term_id`, `class_id`, `attendance_date`, `recorded_by`, `status`.
+- `attendance_records`: `school_id`, `attendance_session_id`, `student_id`, `status`, plus optional remark/created timestamp fields referenced by portal loaders.
+
+The existing integrity migration defines score uniqueness on `(school_id, assessment_id, student_id)`. The score upsert must use that exact conflict target. The main-branch route currently uses the narrower old target; consolidated draft PR #6 updates it, but the database unique index must be recreated in `eschool` before deployment.
+
+Attendance session creation and attendance-record insertion are also currently separate writes with compensating delete. The rebuilt implementation should make session and records atomic, and database constraints must enforce that every record's student and session belong to the same school.
+
+### 17.4 Announcements and subscriptions
+
+- `announcements`: `school_id`, `created_by`, `title`, `message`, `audience_scope`, `audience_roles`, `class_id`, `priority`, `status`, `publish_at`, `expires_at`.
+- `announcement_notifications`: `announcement_id`, `user_id`, and portal-read fields `read_at`, `created_at`. The school tenant is currently derived through the announcement relation; a redundant `school_id` should be added only if composite FKs and consistency enforcement are implemented.
+- `school_applications`: `school_name`, `school_code`, `contact_name`, `contact_email`, `contact_phone`, `address`, `city`, `country`, `notes`, `status`, `reviewed_by`, `reviewed_at`, `created_at`, `updated_at`.
+- `subscription_plans`: `name`, `code`, `description`, `billing_cycle`, `price`, `setup_fee`, `trial_days`, `grace_period_days`, `features`, `currency`, `max_students`, `max_teachers`, `is_active`, `updated_at`.
+- `school_subscriptions`: `school_id`, `plan_id`, `status`, `starts_at`, `ends_at`, `amount`, `currency`, `notes`, `created_by`, `updated_at`.
+- `subscription_payments`: `school_subscription_id`, `school_id`, `amount`, `currency`, `payment_date`, `payment_method`, `reference`, `period_start`, `period_end`, `status`, `notes`, `recorded_by`.
+
+Public school application submission currently performs a read-before-insert duplicate check (same school name/contact email in the prior 24 hours). That is race-prone and has no database uniqueness/idempotency enforcement. Add a database-backed idempotency/deduplication strategy and rate limiting before exposing this route. Subscription assignment currently cancels previous active subscriptions and inserts the replacement in separate writes; this must become a transaction to prevent a school ending with no active subscription after partial failure.
+
+### 17.5 Database integrity baseline
+
+At minimum, the schema must encode same-tenant composite relationships, not only independent UUID foreign keys. Examples:
+
+- `(school_id, student_id)` parent keys for students.
+- `(school_id, class_id)`, `(school_id, teacher_id)`, `(school_id, subject_id)`, and `(school_id, academic_year_id)` composite parent keys where child records reference those entities.
+- Composite foreign keys from scores to assessments and students, attendance records to sessions and students, report-card subjects to report cards, and student/guardian links to both tenant-owned parents.
+- Uniqueness for active memberships, student/year enrolment, student/assessment scores, report card per student/class/year/term, attendance session per class/year/term/date, and attendance record per session/student.
+- Check constraints for role names, lifecycle states, grade bands, score ranges, billing cycles, currency codes and date/time intervals.
+
+Do not create the executable baseline from these field samples alone. Every remaining page query, embedded relationship select, write payload, enum/check value and RPC must be reconciled first.
