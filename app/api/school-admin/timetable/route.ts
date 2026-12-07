@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   if (!Number.isInteger(dayOfWeek) || dayOfWeek < 1 || dayOfWeek > 7) {
     return NextResponse.json({ error: "Day of week must be between 1 and 7." }, { status: 400 });
   }
-  if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(startTime) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(endTime) || startTime >= endTime) {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime) || startTime >= endTime) {
     return NextResponse.json({ error: "Enter a valid lesson time range; the end time must be after the start time." }, { status: 400 });
   }
 
