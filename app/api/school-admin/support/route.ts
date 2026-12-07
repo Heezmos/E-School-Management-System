@@ -65,7 +65,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Reply must contain between 1 and 10,000 characters." }, { status: 400 });
   }
 
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const { data: ticket, error: ticketError } = await supabase.from("support_tickets")
     .select("id,status,last_response_at,updated_at")
     .eq("id", body.ticket_id)
