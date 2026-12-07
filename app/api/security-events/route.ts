@@ -77,7 +77,7 @@ export async function POST(request: Request) {
 
   let schoolId: string | null = null;
   if (user) {
-    const { data: roles, error: roleError } = await supabase
+    const { data: roles, error: roleError } = await admin
       .from("user_school_roles")
       .select("school_id")
       .eq("user_id", user.id)
