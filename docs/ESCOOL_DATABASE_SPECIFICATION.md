@@ -715,3 +715,8 @@ The consolidated draft now corrects two additional access-control edge cases:
 - `requireSchoolOperational()` now distinguishes a genuine "no subscription record" result from a database lookup error. A missing subscription remains an explicit allowed state under the existing product behaviour; a failed subscription query now fails closed instead of silently allowing school operations.
 
 These checks still require integration tests using synthetic accounts and injected query failures before the PR can be merged.
+
+
+## 26. Legacy project access verification
+
+A fresh read-only Supabase project-detail request for the historical project reference `ialobcshxbesmncngixx` returned a permission error. This confirms that the connected Supabase identity cannot inspect or recover that project through the current integration. It does not prove that the former project was deleted. The baseline must therefore continue to be treated as a reconstruction from accessible source evidence until an authorized schema dump or backup is supplied.
