@@ -805,3 +805,8 @@ These operations still need same-school composite foreign keys, uniqueness const
 - School administrator account updates verify role membership and Auth identity, preserve existing user metadata when setting the password-change flag, and check audit outcomes. Administrator removal is a soft deactivation of the school role; the Auth identity is retained to preserve identity and audit traceability.
 
 These endpoints still require database uniqueness constraints for school code/slug and composite same-school foreign keys, plus transactional functions for fully atomic changes.
+
+
+## 33. School support workflow
+
+School support ticket creation and school-admin replies now validate bounded inputs, verify ticket ownership through the authenticated school context, check read/write failures, record audit events and compensate for failed audit writes. Ticket identifiers use random UUID-derived suffixes rather than a short Math.random token. Category and priority remain bounded strings to preserve configured values until the canonical enum/catalogue is verified.
