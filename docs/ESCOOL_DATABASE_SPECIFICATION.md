@@ -399,3 +399,12 @@ Do not create any of these migrations from assumptions alone. Each stage must be
 
 
 The teacher score submission route also now checks the audit insert result. A failed audit write is surfaced as an explicit server error rather than silently returning success. The score upsert itself may already have committed, so the response tells the caller not to blindly resubmit and to request reconciliation; the upsert key makes a controlled retry idempotent for the same assessment/student pair.
+
+
+## 20. Reconciliation of main-branch and release-branch schema targeting
+
+Section 7 describes the current `main` branch at the time of the initial audit: its Supabase client factories used the default PostgREST schema. The consolidated release-preparation PR now changes all three client factories (browser, cookie-backed SSR and server admin) to set `db.schema = "eschool"` centrally. Existing `.from()` and `.rpc()` calls therefore resolve to the E-School schema when that PR is eventually merged and deployed; a per-query rewrite is not required.
+
+This central default-schema change is intentionally held in draft. It must be released together with the completed `eschool` tables, API exposure, grants and RLS policies. Merging or deploying it before the database foundation would redirect every existing E-School query away from the current schema and cause widespread failures.
+
+Supabase Auth operations such as `auth.getUser()` and `auth.admin.createUser()` remain Auth API operations; the PostgREST `db.schema` setting only selects the default schema for database API queries and RPC calls.
