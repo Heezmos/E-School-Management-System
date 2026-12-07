@@ -15,5 +15,5 @@ export function createAdminClient() {
         persistSession: false
       }
     }
-  );
+  ).schema("eschool");
 }
