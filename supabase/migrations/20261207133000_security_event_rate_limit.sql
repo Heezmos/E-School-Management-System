@@ -12,6 +12,7 @@ create index if not exists idx_api_rate_limits_updated_at on eschool.api_rate_li
 
 alter table eschool.api_rate_limits enable row level security;
 revoke all on table eschool.api_rate_limits from public, anon, authenticated, service_role;
+grant select, insert, update, delete on table eschool.api_rate_limits to service_role;
 
 create or replace function eschool.consume_api_rate_limit(
   p_bucket_key text,
@@ -20,7 +21,7 @@ create or replace function eschool.consume_api_rate_limit(
 )
 returns boolean
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, eschool, pg_temp
 as $$
 declare
