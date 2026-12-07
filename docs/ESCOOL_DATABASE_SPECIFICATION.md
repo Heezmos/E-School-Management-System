@@ -529,3 +529,52 @@ At minimum, the schema must encode same-tenant composite relationships, not only
 - Check constraints for role names, lifecycle states, grade bands, score ranges, billing cycles, currency codes and date/time intervals.
 
 Do not create the executable baseline from these field samples alone. Every remaining page query, embedded relationship select, write payload, enum/check value and RPC must be reconciled first.
+
+
+## 18. Remaining API route contract pass (7 December 2026)
+
+Additional full route inspection confirms the following fields and access relationships.
+
+### 18.1 School and academic administration
+
+- `subjects`: `school_id`, `name`, `code`, `description`, `status`.
+- `classes`: `school_id`, `academic_year_id`, `class_level_id`, `name`, `code`, `capacity`, `status`.
+- `student_enrollments`: `school_id`, `student_id`, `academic_year_id`, `class_id`, `enrollment_status`, `promotion_status`, `completed_at`.
+- `teacher_assignments`: `school_id`, `teacher_id`, `academic_year_id`, `term_id`, `class_id`, `subject_id`, `assignment_type`, `status`.
+- `school_calendar_events`: `school_id`, `academic_year_id`, `term_id`, `title`, `description`, `event_type`, `starts_at`, `ends_at`, `class_id`, `created_by`, `status`.
+- `class_timetable_entries`: `school_id`, `academic_year_id`, `term_id`, `class_id`, `subject_id`, `teacher_id`, `day_of_week`, `start_time`, `end_time`, `room`, `created_by`, `status`.
+
+The timetable route currently inserts client-supplied class, subject, teacher, year and term IDs without validating all of their same-school relationships before insert. The database must enforce these relationships using composite foreign keys; server-side validation should be added before release as well.
+
+### 18.2 Support and notifications
+
+- `support_tickets`: `school_id`, `created_by`, `ticket_number`, `subject`, `category`, `priority`, `description`, `status`, `last_response_at`, `updated_at`.
+- `support_ticket_messages`: `ticket_id`, `sender_id`, `sender_role`, `message`, `is_internal`, plus created timestamp.
+- `announcement_notifications`: portal inbox selects `id`, `read_at`, `created_at` and joins announcement `id`, `title`, `message`, `priority`, `status`, `publish_at`, `expires_at`. Read-state updates are constrained to the current user.
+- `audit_logs`: routes write `school_id`, `user_id`, `action`, `entity_type`, `entity_id`, `old_values`, `new_values`, `reason`, `metadata`.
+
+Ticket messages inherit tenant scope from the ticket. Enforce that relationship in RLS and, where practical, in composite foreign keys. A user must not be able to create an internal message by setting `is_internal` or `sender_role` in an ordinary school-user request.
+
+### 18.3 Platform settings and RPC
+
+The Super Admin settings endpoint updates `platform_settings.value`, `updated_by`, `updated_at` for a fixed allow-list of keys. It calls `refresh_assessment_reminders()` when the `assessment_reminder_days` setting changes.
+
+The exact function definition is not present in the accessible source migrations or the currently connected database. Do not create a guessed stub. Either recover its original definition and side effects or redesign the reminder workflow explicitly before releasing this endpoint. All other platform settings reads/writes must be restricted by role and by setting key; non-admin analytics reads should use a dedicated safe view or function.
+
+### 18.4 Data-model inconsistency requiring resolution
+
+The invitation route creates a teacher row with `employment_status = 'active'`, while teacher attendance and assessment status routes test `teachers.status = 'active'`. The page loaders also reference teacher status. The canonical model must choose one lifecycle field or define clear separate semantics, then update all reads and writes consistently. Do not assume both fields exist merely to silence queries.
+
+Similarly, school applications use `rejected` as a review outcome, while earlier status samples and notes have also used `declined`. Choose one enum/check value and migrate every UI, API and report to it.
+
+### 18.5 Atomicity and data integrity blockers confirmed
+
+- Guardian linking clears the current primary guardian and then inserts/updates another relationship in separate operations. Use a transaction and a partial unique index for one primary guardian per student.
+- Enrolment promotion completes an existing active enrolment and creates a new one in separate writes. Make promotion atomic and enforce one active enrolment per student/year.
+- Teacher assignment checks for duplicates before insert; enforce a unique active assignment key in the database.
+- School application approval creates the school and then updates the application separately. Move both operations into one transaction-backed function.
+- Report generation and subscription changes have already been identified as multi-step workflows and must be atomic.
+- Support ticket replies insert the message and then update ticket status separately. Use a transaction for the message/status update and audit event.
+- Critical audit inserts are ignored in several routes. Decide which business operations require mandatory audit evidence and fail closed or transactionally record the audit for those operations.
+
+These are not merely column-name issues; they are consistency and security requirements that must shape the database API before production use.
