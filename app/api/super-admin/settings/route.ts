@@ -89,19 +89,19 @@ export async function PATCH(request: Request) {
   const supabase = createAdminClient();
   const keys = updates.map((item) => item.key);
   const { data: previous, error: readError } = await supabase.from("platform_settings")
-    .select("setting_key,value")
+    .select("setting_key,value,updated_by,updated_at")
     .in("setting_key", keys);
   if (readError) return NextResponse.json({ error: "Unable to load current platform settings." }, { status: 500 });
 
-  const oldByKey = new Map((previous || []).map((row) => [row.setting_key, row.value]));
+  const oldByKey = new Map((previous || []).map((row) => [row.setting_key, row]));
   const existed = new Set((previous || []).map((row) => row.setting_key));
   const applied: string[] = [];
   const rollback = async () => {
     let failed = false;
     for (const key of [...applied].reverse()) {
-      const oldValue = oldByKey.get(key);
+      const oldRow = oldByKey.get(key);
       const result = existed.has(key)
-        ? await supabase.from("platform_settings").update({ value: oldValue, updated_by: ctx.user.id, updated_at: new Date().toISOString() }).eq("setting_key", key)
+        ? await supabase.from("platform_settings").update({ value: oldRow?.value, updated_by: oldRow?.updated_by ?? null, updated_at: oldRow?.updated_at }).eq("setting_key", key)
         : await supabase.from("platform_settings").delete().eq("setting_key", key);
       if (result.error) failed = true;
     }
@@ -144,7 +144,7 @@ export async function PATCH(request: Request) {
     action: "platform_settings_updated",
     entity_type: "platform_settings",
     new_values: Object.fromEntries(updates.map((item) => [item.key, item.value])),
-    old_values: Object.fromEntries(updates.map((item) => [item.key, oldByKey.get(item.key) ?? null])),
+    old_values: Object.fromEntries(updates.map((item) => [item.key, oldByKey.get(item.key)?.value ?? null])),
     reason: `Super Admin updated ${category} settings`
   });
   if (auditError) {
