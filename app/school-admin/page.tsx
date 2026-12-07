@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import PremiumShell from "@/components/PremiumShell";
 import { getPrimaryRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const nav = [
   { label:"Dashboard", href:"/school-admin", icon:"⌂", group:"OVERVIEW" },
@@ -23,7 +23,7 @@ const nav = [
 export default async function SchoolAdminPage() {
   const ctx = await getPrimaryRole();
   if (ctx.role !== "school_admin") redirect("/");
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const schoolId = ctx.schoolId!;
   const [students, teachers, classes, guardians, currentYear, recentStudents, pendingAssessments, reportCards] = await Promise.all([
     supabase.from("students").select("*", { count:"exact", head:true }).eq("school_id",schoolId).eq("status","active"),
