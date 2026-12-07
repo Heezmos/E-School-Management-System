@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPrimaryRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(req: Request) {
   const ctx = await getPrimaryRole();
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Enter a valid lesson time range; the end time must be after the start time." }, { status: 400 });
   }
 
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const [year, klass, subject, term, teacher] = await Promise.all([
     supabase.from("academic_years").select("id").eq("id", academicYearId).eq("school_id", ctx.schoolId).maybeSingle(),
     supabase.from("classes").select("id,academic_year_id,status").eq("id", classId).eq("school_id", ctx.schoolId).maybeSingle(),
