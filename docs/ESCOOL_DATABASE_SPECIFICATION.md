@@ -925,3 +925,7 @@ The CI workflow now runs scripts/verify-migration-chain.mjs before type-check/bu
 The connected Supabase project contains many existing DVL venture migrations (Ecofarms, EziGo and DVL Connect) that are not represented in this E-School repository. Restoring the three E-School boundary files aligns those specific versions only; it does not make this repository a complete migration source for the shared project.
 
 Do not run `supabase db push`, `supabase migration repair`, or a full migration replay from this repository against the shared DVL project. That could create false drift or omit other ventures' schema history. Before any shared-project migration, consolidate the full project migration history into its canonical repository or use a verified isolated database and a carefully scoped E-School-only migration procedure. The rate-limit migration and future baseline must remain unapplied until this is resolved.
+
+## 46. Auth password-reset audit intent
+
+Platform password reset is an external Supabase Auth mutation and cannot be rolled back to the prior password. The route now writes an immutable reset-request audit event before calling Auth, refuses to attempt the reset if that intent event cannot be recorded, then writes a separate completed/failed outcome event. If the completion event fails, the prior intent event remains as evidence and the API explicitly requires reconciliation rather than implying a fully audited success.
