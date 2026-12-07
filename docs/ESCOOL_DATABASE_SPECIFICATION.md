@@ -784,3 +784,15 @@ These changes still do not make multi-table operations transactionally atomic. T
 Vercel's current Request Headers documentation identifies `x-forwarded-for` as the public client IP and states that Vercel overwrites this header to prevent IP spoofing. This supports the limiter when requests reach the deployment directly through Vercel. If a separate reverse proxy is later placed in front of Vercel, re-verify its trusted-proxy configuration because Vercel documents that it does not forward arbitrary external client-IP values by default.
 
 Reference: https://vercel.com/docs/headers/request-headers
+
+
+## 31. Student, guardian and timetable/remarks write controls
+
+The current branch additionally hardens these operations:
+
+- Student creation uses the shared school-admin role resolver, bounds request size and identity fields, validates date values, records an audit event and rolls back the student row if audit persistence fails.
+- Guardian relationship create/update/delete verifies school ownership, checks lookup/write errors, preserves prior primary-guardian state during compensation, and audits the relationship lifecycle.
+- Calendar event and timetable entry create/delete now write audit evidence and attempt rollback/restoration when audit writes fail. Existing school/year/term/class and date/time validation remains in place.
+- Teacher remarks verify active teacher, assignment, term and active student enrolment, bound remark length and check the audit write; failed audit triggers removal of the newly created remark.
+
+These operations still need same-school composite foreign keys, uniqueness constraints (including one primary guardian per student where that is the business rule), transaction-backed writes and synthetic multi-school integration tests.
