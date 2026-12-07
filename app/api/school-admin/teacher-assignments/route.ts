@@ -98,9 +98,9 @@ export async function POST(request: Request) {
     new_values: row
   });
   if (auditError) {
-    const rollback = await admin.from("teacher_assignments").update({ status: "inactive" })
+    const rollback = await admin.from("teacher_assignments").delete()
       .eq("id", created.id).eq("school_id", ctx.schoolId);
-    return NextResponse.json({ error: rollback.error ? "Assignment audit failed and rollback requires reconciliation." : "Assignment was deactivated because audit logging failed." }, { status: 500 });
+    return NextResponse.json({ error: rollback.error ? "Assignment audit failed and rollback requires reconciliation." : "New assignment was removed because audit logging failed." }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true, id: created.id });
@@ -119,7 +119,7 @@ export async function PATCH(request: Request) {
 
   const admin = createAdminClient();
   const { data: old, error: readError } = await admin.from("teacher_assignments")
-    .select("id,status")
+    .select("id,status,updated_at")
     .eq("id", id)
     .eq("school_id", ctx.schoolId)
     .maybeSingle();
@@ -145,7 +145,11 @@ export async function PATCH(request: Request) {
     old_values: { status: old.status },
     new_values: { status }
   });
-  if (auditError) return NextResponse.json({ error: "Assignment changed, but audit logging failed. Reconciliation is required." }, { status: 500 });
+  if (auditError) {
+    const restore = await admin.from("teacher_assignments").update({ status: old.status, updated_at: old.updated_at })
+      .eq("id", id).eq("school_id", ctx.schoolId).eq("status", status);
+    return NextResponse.json({ error: restore.error ? "Assignment audit failed and rollback requires reconciliation." : "Assignment status was restored because audit logging failed." }, { status: 500 });
+  }
   return NextResponse.json({ ok: true });
 }
 
@@ -184,6 +188,10 @@ export async function DELETE(request: Request) {
     old_values: old,
     new_values: { status: "inactive" }
   });
-  if (auditError) return NextResponse.json({ error: "Assignment was deactivated, but audit logging failed. Reconciliation is required." }, { status: 500 });
+  if (auditError) {
+    const restore = await admin.from("teacher_assignments").update({ status: old.status, updated_at: old.updated_at })
+      .eq("id", id).eq("school_id", ctx.schoolId).eq("status", "inactive");
+    return NextResponse.json({ error: restore.error ? "Assignment removal audit failed and rollback requires reconciliation." : "Assignment was restored because audit logging failed." }, { status: 500 });
+  }
   return NextResponse.json({ ok: true });
 }
