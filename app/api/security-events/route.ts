@@ -91,8 +91,9 @@ export async function POST(request: Request) {
 
   const agent = (request.headers.get("user-agent") || "").slice(0, 300);
   const suppliedEmail = typeof body.email === "string" ? body.email : "";
-  const email = String(user?.email || (action === "login_failed" ? suppliedEmail : ""))
-    .trim().toLowerCase().slice(0, 320) || null;
+  const candidateEmail = String(user?.email || (action === "login_failed" ? suppliedEmail : ""))
+    .trim().toLowerCase().slice(0, 320);
+  const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidateEmail) ? candidateEmail : null;
 
   const { error } = await admin.from("audit_logs").insert({
     school_id: schoolId,
