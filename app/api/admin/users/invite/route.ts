@@ -140,6 +140,7 @@ export async function POST(request: Request) {
         school_id: schoolId,
         profile_id: uid,
         teacher_number: String(body.teacher_number).trim(),
+        status: "active",
         employment_status: "active",
         hire_date: String(body.hire_date || "").trim() || null,
         specialization: String(body.specialization || "").trim() || null
