@@ -705,3 +705,13 @@ The earlier Management Hub integration PR #2 originally targeted E-School billin
 - configure the Edge Function Supabase client to target `eschool`.
 
 PR #2 has been converted to draft. It must not be merged, migrated or deployed until the E-School baseline exists and the event capture/replay tests pass. It exports only platform subscription/payment facts and does not create Management Hub ledger entries.
+
+
+## 25. Access resolution and subscription fail-closed corrections
+
+The consolidated draft now corrects two additional access-control edge cases:
+
+- `getPrimaryRole()` no longer blocks a trusted platform `super_admin` because that user also has multiple school memberships. The multi-school selection guard remains in force for non-super-admin users.
+- `requireSchoolOperational()` now distinguishes a genuine "no subscription record" result from a database lookup error. A missing subscription remains an explicit allowed state under the existing product behaviour; a failed subscription query now fails closed instead of silently allowing school operations.
+
+These checks still require integration tests using synthetic accounts and injected query failures before the PR can be merged.
