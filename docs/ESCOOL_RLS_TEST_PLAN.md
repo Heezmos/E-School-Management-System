@@ -321,3 +321,14 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 
 
 - After configuring the Supabase Auth password policy, call the Auth API directly (bypassing the E-School UI and route) with a password shorter than 12 characters; confirm the project-level policy rejects it.
+
+
+## 21. Results generation and report-card lifecycle
+
+- Attempt generation with missing scores, invalid assessment weights, uncovered grade percentages and missing grading bands; expect rejection before any write.
+- Attempt to regenerate when any report card or subject result already exists for the selected class/year/term; expect 409 and no mutation.
+- Inject failures at each subject-result insert, report-card insert, report-card-subject insert and final audit insert; verify dependency-ordered cleanup removes every row created by that attempt.
+- Run two concurrent generation requests; database uniqueness/transaction controls must prevent duplicate results and cards. The application-only duplicate pre-check is not sufficient.
+- Race approval/publication status updates; exactly one conditional transition should succeed.
+- Force report-card audit failure; verify previous status and approval/publication timestamps are restored.
+- Force student-enrollment audit failure; verify enrollment status, promotion status, completion date and update timestamp are restored.
