@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -5,7 +6,7 @@ export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try {
     const raw = await request.text();
-    if (raw.length > 16_000) {
+    if (Buffer.byteLength(raw, "utf8") > 16_000) {
       return NextResponse.json({ error: "Application details exceed the allowed request size." }, { status: 413 });
     }
     body = JSON.parse(raw);
@@ -44,6 +45,30 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
+  const forwarded = request.headers.get("x-forwarded-for");
+  const ip = forwarded?.split(",")[0]?.trim();
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!ip || ip.length > 128 || !secret) {
+    return NextResponse.json({ error: "Application protection is unavailable." }, { status: 503 });
+  }
+  const bucketKey = createHmac("sha256", secret).update(`public-school-application:${ip}`).digest("hex");
+  const { data: allowed, error: rateLimitError } = await admin
+    .schema("eschool")
+    .rpc("consume_api_rate_limit", {
+      p_bucket_key: bucketKey,
+      p_limit: 3,
+      p_window_seconds: 3600
+    });
+  if (rateLimitError || typeof allowed !== "boolean") {
+    return NextResponse.json({ error: "Application protection is unavailable." }, { status: 503 });
+  }
+  if (!allowed) {
+    return NextResponse.json({ error: "Too many applications from this network. Try again later." }, {
+      status: 429,
+      headers: { "Retry-After": "3600" }
+    });
+  }
+
   const { data: setting, error: settingError } = await admin
     .from("platform_settings")
     .select("value")
