@@ -385,3 +385,10 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Force the completion audit insert to fail after Auth succeeds; verify the request-intent event remains and the API returns an explicit reconciliation error.
 - Confirm no password or temporary password value is written into audit metadata.
 - Force teacher-assignment create audit failure; verify the newly created assignment is removed. Force status-change or soft-deactivation audit failure; verify the exact prior status and updated_at are restored.
+
+## 28. Subscription payment audit intent and outcome
+
+- Force the payment intent audit insert to fail; verify no payment row is created.
+- Force the payment insert to fail after intent logging; verify a failed-outcome event is recorded.
+- Force the completion audit insert to fail after payment insert; verify the payment remains intact, the intent audit event remains, and the API returns payment_id and attempt_id with a reconciliation error.
+- Verify amount, currency, payment date, subscription, payment status and attempt identifier are traceable without storing secrets.
