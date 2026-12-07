@@ -170,9 +170,18 @@ export async function POST(request: Request) {
   });
 
   if (auditError) {
+    const remove = await admin.from("school_subscriptions").delete().eq("id", created.id).eq("school_id", schoolId);
+    let restoreFailed = false;
+    for (const row of previous || []) {
+      const restore = await admin.from("school_subscriptions")
+        .update({ status: row.status, updated_at: new Date().toISOString() })
+        .eq("id", row.id);
+      if (restore.error) restoreFailed = true;
+    }
     return NextResponse.json({
-      error: "Subscription was created, but its audit record could not be written. Contact platform support before making another change.",
-      subscription_id: created.id
+      error: remove.error || restoreFailed
+        ? "Subscription audit failed and automatic rollback was incomplete. Reconciliation is required."
+        : "Subscription replacement was rolled back because audit logging failed."
     }, { status: 500 });
   }
 
@@ -234,9 +243,14 @@ export async function PATCH(request: Request) {
   });
 
   if (auditError) {
+    const restore = await admin.from("school_subscriptions")
+      .update({ status: current.status, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("status", status);
     return NextResponse.json({
-      error: "Subscription status was changed, but its audit record could not be written. Contact platform support.",
-      subscription_id: id
+      error: restore.error
+        ? "Subscription status audit failed and rollback requires reconciliation."
+        : "Subscription status was restored because audit logging failed."
     }, { status: 500 });
   }
 
