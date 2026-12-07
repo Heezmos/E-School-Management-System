@@ -8,13 +8,13 @@ import AnnouncementPublisher from "@/components/AnnouncementPublisher";
 import AnnouncementInbox from "@/components/AnnouncementInbox";
 import AcademicCalendarWorkspace from "@/components/AcademicCalendarWorkspace";
 import { getPrimaryRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const nav=["Dashboard","My Classes","Calendar & Timetable","Assessments","Scores","Attendance","Student Feedback","Analytics","Announcements","Profile"];
 
 export default async function TeacherSectionPage({params}:{params:Promise<{section:string}>}){
  const ctx=await getPrimaryRole(); if(ctx.role!=="teacher") redirect("/");
- const {section}=await params; const title=section.split("-").map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(" "); const s=await createClient();
+ const {section}=await params; const title=section.split("-").map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(" "); const s=await createAdminClient();
  const {data:t}=await s.from("teachers").select("id").eq("profile_id",ctx.user.id).eq("school_id",ctx.schoolId).maybeSingle();
  if(!t) return <DashboardShell schoolName={ctx.schoolName||"School Workspace"} roleLabel="Teacher" title={title} subtitle="Teacher academic workspace" nav={nav}><div className="empty">Teacher profile not found.</div></DashboardShell>;
  const {data:assignments}=await s.from("teacher_assignments").select("id,academic_year_id,term_id,class_id,subject_id,classes(name),subjects(name)").eq("teacher_id",t.id).eq("status","active");
