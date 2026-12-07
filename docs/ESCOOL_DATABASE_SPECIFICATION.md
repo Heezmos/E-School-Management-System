@@ -796,3 +796,12 @@ The current branch additionally hardens these operations:
 - Teacher remarks verify active teacher, assignment, term and active student enrolment, bound remark length and check the audit write; failed audit triggers removal of the newly created remark.
 
 These operations still need same-school composite foreign keys, uniqueness constraints (including one primary guardian per student where that is the business rule), transaction-backed writes and synthetic multi-school integration tests.
+
+
+## 32. Academic structure and platform school administration
+
+- Academic subject/class creation and activation changes now use the shared school-admin role resolver, validate school/year/class-level ownership, check read/write failures and audit outcomes, and compensate for audit failure.
+- Platform school profile/status changes now validate input, use a conditional update to detect concurrent changes, write an audit event, and attempt restoration if audit persistence fails.
+- School administrator account updates verify role membership and Auth identity, preserve existing user metadata when setting the password-change flag, and check audit outcomes. Administrator removal is a soft deactivation of the school role; the Auth identity is retained to preserve identity and audit traceability.
+
+These endpoints still require database uniqueness constraints for school code/slug and composite same-school foreign keys, plus transactional functions for fully atomic changes.
