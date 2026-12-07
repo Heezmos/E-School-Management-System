@@ -342,3 +342,12 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Submit events from separate client IPs; verify buckets are independent and only HMAC identifiers, not raw IP addresses, are stored.
 - Remove the rate-limit table/function or its service-role privileges in a test environment; verify the endpoint fails closed with HTTP 503 rather than accepting unlimited events.
 - Verify that spoofed client-supplied forwarding headers cannot bypass the edge platform's trusted client-IP handling.
+
+## 23. Server-only membership resolution
+
+- Authenticate as a user with one active school membership; verify getPrimaryRole resolves only memberships matching the Auth-verified user ID.
+- Attempt to pass another user's ID through request parameters/body; verify it cannot affect role resolution.
+- Verify unauthenticated requests cannot reach the role resolver's privileged membership query.
+- Verify browser anon and authenticated roles still have no eschool schema USAGE or table privileges.
+- Verify a school role lookup database error fails closed and never falls back to request-supplied role/school values.
+- Verify the privileged Supabase admin client cannot be imported into any client component or browser bundle.
