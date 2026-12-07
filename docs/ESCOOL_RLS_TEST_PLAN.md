@@ -233,3 +233,13 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Attempt to regenerate a published report card; expect HTTP 409 and no mutation.
 
 **Current implementation limitation:** the API checks write errors and preflights incomplete score sets/published cards, but result generation and status/audit writes are not yet one database transaction. Production release remains blocked until those multi-row operations are moved into reviewed transaction-backed database functions and tested for rollback.
+
+
+### Public school application endpoint
+- Submit three applications from the same trusted source IP within one hour; accept only up to the configured limit.
+- Submit a fourth request; expect HTTP 429 and `Retry-After: 3600`.
+- Send concurrent submissions from the same source IP; the shared atomic limiter must enforce the cap across instances.
+- Confirm failed-login and public-application counters are separate even when they share an IP.
+- Confirm missing/invalid proxy IP or limiter RPC failure returns HTTP 503 and no application is inserted.
+- Verify request-size and per-field limits remain enforced before database writes.
+- Race duplicate applications to validate the eventual database idempotency/duplicate constraint; this remains a release blocker until implemented.
