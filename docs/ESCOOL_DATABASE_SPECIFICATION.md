@@ -207,3 +207,50 @@ ventures; each requires an owner-scoped review and regression test.
 The E-School build must not weaken or override those unrelated project
 controls. Its own tables, policies and functions must be independently
 audited after the baseline is deployed.
+
+
+## 12. Implementation contract clarification (7 December 2026)
+
+### 12.1 PostgREST schema exposure and authenticated SSR access
+
+The application currently uses cookie-backed Supabase SSR clients for page loaders and role-specific data access. A custom schema is not usable through those clients merely because it exists in PostgreSQL: PostgREST must include it in its exposed-schema configuration, the calling database role must have schema USAGE and object privileges, and table RLS must permit only the intended rows.
+
+The release design is therefore:
+
+1. Keep eschool out of the Data API exposed-schema list while the schema is empty or policies are incomplete.
+2. When the reviewed baseline and RLS policies are ready, expose eschool in the Supabase Data API settings.
+3. Grant USAGE on eschool to authenticated and service_role, but not anon.
+4. Grant authenticated only the minimum table/sequence/function privileges needed by the application. Every exposed table must have RLS enabled before any table grants are made.
+5. Keep service-role credentials server-only. Server routes using service role must perform explicit user, role and school authorization because service role bypasses RLS.
+6. Keep schema ownership and DDL privileges with the database owner; the service role does not need schema CREATE.
+7. Set all clients to explicitly target .schema("eschool"); do not use default-schema fallback.
+
+This resolves an important compatibility point: authenticated SSR/browser clients cannot continue querying E-School data if they are denied schema USAGE. The intended boundary is authenticated access constrained by RLS, not blanket denial of all authenticated access.
+
+Supabase's current custom-schema guidance requires both API exposure and grants; its Data API guidance distinguishes object grants from row-level policies. The schema exposure step must be coordinated with the SQL grants and RLS release, not performed alone.
+
+### 12.2 Verified live privilege snapshot
+
+Read-only SQL checks against DVL Projects on 7 December 2026 returned:
+
+| Check | Result |
+|---|---|
+| eschool table count | 0 |
+| anon schema USAGE | false |
+| authenticated schema USAGE | false |
+| service_role schema USAGE | true |
+| service_role schema CREATE | false |
+| Public-schema collisions for all 38 E-School table names | None |
+| Manual pgrst.db_schemas role override | Not present in inspected role configuration |
+
+No grant, role setting, exposed-schema setting or table was changed during these checks. The dashboard's current Data API exposed-schema list still needs to be confirmed before the release configuration is prepared.
+
+### 12.3 Current repository configuration drift
+
+The current main head inspected for this pass is e6af109ef1bda7943e5656d255b2a32464aaa16c (7 December 2026). Its SSR client now reads NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY from the environment, but .env.example still points to the unavailable historical project reference ialobcshxbesmncngixx, and SUPABASE_SERVICE_ROLE_KEY remains blank. Do not copy these old environment values into the replacement deployment.
+
+The repository currently declares only dev, build and start scripts; no test or lint script is declared in package.json. Release verification must therefore add explicit automated database/RLS tests and ensure type-check/build checks are actually run, rather than treating a successful build as a security test.
+
+### 12.4 Shared-project security findings remain out of scope
+
+The connected Supabase security advisor currently reports SECURITY DEFINER execution warnings in existing DVL Connect, EziGo and Farmers Connect functions, plus disabled leaked-password protection. These findings are outside the empty eschool namespace. They are recorded as shared-project risks and must not be silently changed as part of E-School reconstruction.
