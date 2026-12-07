@@ -16,8 +16,7 @@ export async function POST(request: Request) {
   if (!subject || subject.length > 180 || !description || description.length > 10000) {
     return NextResponse.json({ error: "A subject and issue description of up to 10,000 characters are required." }, { status: 400 });
   }
-  if (!["technical", "billing", "account", "academic", "other"].includes(category) ||
-      !["low", "normal", "medium", "high", "urgent"].includes(priority)) {
+  if (!category || category.length > 60 || !priority || priority.length > 30) {
     return NextResponse.json({ error: "Invalid support category or priority." }, { status: 400 });
   }
 
