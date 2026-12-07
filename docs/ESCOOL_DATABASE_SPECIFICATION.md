@@ -408,3 +408,14 @@ Section 7 describes the current `main` branch at the time of the initial audit: 
 This central default-schema change is intentionally held in draft. It must be released together with the completed `eschool` tables, API exposure, grants and RLS policies. Merging or deploying it before the database foundation would redirect every existing E-School query away from the current schema and cause widespread failures.
 
 Supabase Auth operations such as `auth.getUser()` and `auth.admin.createUser()` remain Auth API operations; the PostgREST `db.schema` setting only selects the default schema for database API queries and RPC calls.
+
+
+## 21. Initial CI gate added (not yet executed)
+
+The release-preparation branch now contains:
+
+- `npm run typecheck` → `tsc --noEmit`.
+- `.github/workflows/ci.yml` to install dependencies, run TypeScript verification and run the Next.js production build.
+- Dummy Supabase environment values for build-time validation only; no real credentials are committed.
+
+This is a transitional CI workflow because the repository still has no committed package lockfile. It currently uses `npm install`, not reproducible `npm ci`. The workflow has not yet run on this PR, and no type-check or build result is claimed. Before production release, commit a reviewed lockfile, switch CI to `npm ci`, then require the workflow to pass on the final release commit.
