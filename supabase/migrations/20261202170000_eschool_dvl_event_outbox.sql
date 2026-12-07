@@ -1,7 +1,9 @@
 -- E-School -> DVL Management Hub transactional event outbox.
+-- Target schema is eschool; apply only after the E-School baseline creates
+-- eschool.school_subscriptions and eschool.subscription_payments.
 -- Export platform subscription/payment facts only; never student, guardian,
 -- teacher, school-user identity, or academic records.
-create table if not exists public.eschool_dvl_event_outbox (
+create table if not exists eschool.eschool_dvl_event_outbox (
   id bigint generated always as identity primary key,
   event_id text not null unique,
   event_type text not null,
@@ -15,13 +17,13 @@ create table if not exists public.eschool_dvl_event_outbox (
   last_error text,
   created_at timestamptz not null default now()
 );
-create index if not exists eschool_dvl_outbox_pending_idx on public.eschool_dvl_event_outbox(created_at) where delivery_status in ('pending','failed');
-alter table public.eschool_dvl_event_outbox enable row level security;
-revoke all on public.eschool_dvl_event_outbox from anon, authenticated;
-grant all on public.eschool_dvl_event_outbox to service_role;
+create index if not exists eschool_dvl_outbox_pending_idx on eschool.eschool_dvl_event_outbox(created_at) where delivery_status in ('pending','failed');
+alter table eschool.eschool_dvl_event_outbox enable row level security;
+revoke all on eschool.eschool_dvl_event_outbox from anon, authenticated;
+grant all on eschool.eschool_dvl_event_outbox to service_role;
 
-create or replace function public.eschool_queue_dvl_event()
-returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
+create or replace function eschool.eschool_queue_dvl_event()
+returns trigger language plpgsql security definer set search_path=pg_catalog,eschool,pg_temp as $$
 declare
   row_data jsonb := to_jsonb(new);
   event_kind text;
@@ -56,35 +58,35 @@ begin
     event_key := 'eschool:subscription:'||coalesce(row_data->>'id','unknown')||':'||md5(event_payload::text);
   else return new;
   end if;
-  insert into public.eschool_dvl_event_outbox(event_id,event_type,occurred_at,currency,payload)
+  insert into eschool.eschool_dvl_event_outbox(event_id,event_type,occurred_at,currency,payload)
   values(event_key,event_kind,event_time,currency_code,event_payload)
   on conflict(event_id) do nothing;
   return new;
 end;
 $$;
 
-drop trigger if exists eschool_dvl_payment_event on public.subscription_payments;
-create trigger eschool_dvl_payment_event after insert or update on public.subscription_payments for each row execute function public.eschool_queue_dvl_event();
-drop trigger if exists eschool_dvl_subscription_event on public.school_subscriptions;
-create trigger eschool_dvl_subscription_event after insert or update on public.school_subscriptions for each row execute function public.eschool_queue_dvl_event();
+drop trigger if exists eschool_dvl_payment_event on eschool.subscription_payments;
+create trigger eschool_dvl_payment_event after insert or update on eschool.subscription_payments for each row execute function eschool.eschool_queue_dvl_event();
+drop trigger if exists eschool_dvl_subscription_event on eschool.school_subscriptions;
+create trigger eschool_dvl_subscription_event after insert or update on eschool.school_subscriptions for each row execute function eschool.eschool_queue_dvl_event();
 
-create or replace function public.eschool_claim_dvl_events(p_limit integer default 20)
+create or replace function eschool.eschool_claim_dvl_events(p_limit integer default 20)
 returns table(id bigint,event_id text,event_type text,occurred_at timestamptz,currency text,payload jsonb,attempts integer)
-language plpgsql security definer set search_path=public,pg_temp as $$
+language plpgsql security definer set search_path=pg_catalog,eschool,pg_temp as $$
 begin
  return query
  with candidates as (
-  select o.id from public.eschool_dvl_event_outbox o
+  select o.id from eschool.eschool_dvl_event_outbox o
   where o.delivery_status in ('pending','failed') and o.attempts<12
   order by o.created_at for update skip locked
   limit greatest(1,least(coalesce(p_limit,20),50))
  )
- update public.eschool_dvl_event_outbox o
+ update eschool.eschool_dvl_event_outbox o
  set attempts=o.attempts+1,last_attempt_at=now(),last_error=null
  from candidates c where o.id=c.id
  returning o.id,o.event_id,o.event_type,o.occurred_at,o.currency,o.payload,o.attempts;
 end;
 $$;
-revoke all on function public.eschool_claim_dvl_events(integer) from public,anon,authenticated;
-grant execute on function public.eschool_claim_dvl_events(integer) to service_role;
-comment on table public.eschool_dvl_event_outbox is 'Private transactional outbox for E-School platform subscription and subscription-payment events; not a financial ledger.';
+revoke all on function eschool.eschool_claim_dvl_events(integer) from public,anon,authenticated;
+grant execute on function eschool.eschool_claim_dvl_events(integer) to service_role;
+comment on table eschool.eschool_dvl_event_outbox is 'Private transactional outbox for E-School platform subscription and subscription-payment events; not a financial ledger.';
