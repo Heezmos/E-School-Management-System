@@ -890,3 +890,12 @@ This is an intentional server-side trust boundary: never accept a user ID from r
 Server-rendered dashboard pages and the remaining database-backed API handlers now use the protected server-only admin client instead of the authenticated SSR Data API client. This includes school, teacher, student, parent and platform dashboards, account-profile reads, announcement inbox/read actions, platform settings, calendar, timetable and school-support operations. Authenticated SSR clients remain only where needed to call Supabase Auth (session verification and password operations); the public landing page also verifies the Auth session before resolving a role through the server-only membership lookup.
 
 Because the admin client bypasses RLS, every page/API query must enforce the verified actor's school and/or user scope in its query predicates after getPrimaryRole or auth.getUser. Platform-wide queries are allowed only after the super_admin role check. This is a deliberate server-only data plane; do not expose the service key or admin client to client components. The browser Supabase client is for Auth flows only until a separately reviewed browser data-access/RLS contract is introduced.
+
+## 41. Repository migration-history reconciliation
+
+The three E-School schema-boundary versions already recorded in the shared Supabase migration history were missing from the Git repository. Idempotent SQL files have now been added under their matching remote versions/names:
+- 20261206203207 — eschool_schema_boundary
+- 20261207085537 — eschool_server_access_boundary
+- 20261207101337 — eschool_server_schema_access
+
+These are reconstructed, idempotent definitions aligned to the verified live state (schema exists; browser roles have no schema/object access; service_role has USAGE but not CREATE). They are not represented as byte-for-byte recovery of the original migration SQL. They are committed to the feature branch so local migration history can be reconciled with the remote history. The later rate-limit migration remains unapplied.
