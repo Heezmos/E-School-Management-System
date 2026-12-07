@@ -747,3 +747,17 @@ The public school application endpoint now consumes a separate HMAC bucket throu
 - The limiter stores only HMAC bucket keys and periodically removes buckets idle for more than 30 days.
 
 The endpoint still performs a read-before-insert duplicate check. That check is not race-proof by itself. The final baseline must add a database-enforced duplicate/idempotency strategy after the business rule for repeat applications is confirmed. The Vercel proxy's source-IP header behavior must be verified before production.
+
+
+## 29. Additional privileged-route hardening
+
+The current feature branch adds explicit database-error handling and audit-result checks to these routes:
+
+- School setup: uses the shared role resolver, validates request size and date ranges, checks reads/writes/audits, and attempts rollback for failed year/term/level creation.
+- Student enrolment: validates all school-owned references and lookup errors, checks class capacity query errors, and compensates if replacing an active enrolment fails.
+- Teacher assignments: validates teacher/year/class/subject/term references and lookup errors, checks audit writes, uses conditional status updates, and treats DELETE as a soft deactivation to preserve historical references.
+- Teacher assessment creation/submission: validates assignment and term ownership, scoring configuration, active enrolments and score counts; status transitions are conditional and audit errors are surfaced.
+- Teacher score submission: bounds payload size and row count, rejects duplicate student IDs and invalid score values, checks enrolment lookup errors and audit errors.
+- Teacher attendance: bounds payload size and row count, validates complete class attendance, checks all prerequisite reads and writes, and compensates on record/audit failures.
+
+These are defensive application checks, not a replacement for database transactions, same-school composite foreign keys, unique constraints or RLS. In particular, audit failures after score, assessment or status writes are reported explicitly but require a transaction-backed function for atomic rollback.
