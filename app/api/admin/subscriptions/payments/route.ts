@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getPrimaryRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -55,33 +56,63 @@ export async function POST(request: Request) {
     notes: String(body.notes || "").trim().slice(0, 2000) || null,
     recorded_by: ctx.user.id
   };
+  const attemptId = randomUUID();
+  const auditValues = {
+    subscription_id: subscription.id,
+    amount,
+    currency,
+    payment_date: paymentDate,
+    payment_method: payload.payment_method,
+    reference: payload.reference,
+    status
+  };
+  const { error: intentAuditError } = await admin.from("audit_logs").insert({
+    user_id: ctx.user.id,
+    school_id: subscription.school_id,
+    action: "record_subscription_payment_requested",
+    entity_type: "subscription_payment_attempt",
+    entity_id: attemptId,
+    new_values: auditValues,
+    reason: "Super Admin initiated a subscription payment record; outcome follows"
+  });
+  if (intentAuditError) {
+    return NextResponse.json({ error: "Payment was not recorded because its audit intent could not be written." }, { status: 500 });
+  }
+
   const { data: payment, error: insertError } = await admin.from("subscription_payments")
     .insert(payload)
     .select("id")
     .single();
-  if (insertError || !payment) return NextResponse.json({ error: "Unable to record subscription payment." }, { status: 400 });
+  if (insertError || !payment) {
+    const failureAudit = await admin.from("audit_logs").insert({
+      user_id: ctx.user.id,
+      school_id: subscription.school_id,
+      action: "record_subscription_payment_failed",
+      entity_type: "subscription_payment_attempt",
+      entity_id: attemptId,
+      reason: "Subscription payment insert failed after an audited request"
+    });
+    return NextResponse.json({
+      error: failureAudit.error
+        ? "Payment insert failed and its failure audit could not be recorded. Reconciliation is required."
+        : "Unable to record subscription payment."
+    }, { status: failureAudit.error ? 500 : 400 });
+  }
 
-  const { error: auditError } = await admin.from("audit_logs").insert({
+  const { error: completionAuditError } = await admin.from("audit_logs").insert({
     user_id: ctx.user.id,
     school_id: subscription.school_id,
     action: "record_subscription_payment",
     entity_type: "subscription_payment",
     entity_id: payment.id,
-    new_values: {
-      subscription_id: subscription.id,
-      amount,
-      currency,
-      payment_date: paymentDate,
-      payment_method: payload.payment_method,
-      reference: payload.reference,
-      status
-    },
+    new_values: { ...auditValues, attempt_id: attemptId },
     reason: "Super Admin recorded subscription payment"
   });
-  if (auditError) {
+  if (completionAuditError) {
     return NextResponse.json({
-      error: "Payment was recorded, but audit logging failed. Reconciliation is required.",
-      payment_id: payment.id
+      error: "Payment was recorded, but the completion audit event failed. The request event is preserved for reconciliation.",
+      payment_id: payment.id,
+      attempt_id: attemptId
     }, { status: 500 });
   }
 
