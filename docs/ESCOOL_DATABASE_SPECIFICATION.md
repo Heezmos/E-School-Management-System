@@ -724,7 +724,7 @@ A fresh read-only Supabase project-detail request for the historical project ref
 
 ## 27. Public failed-login event protection (7 December 2026)
 
-The unauthenticated `login_failed` security-event endpoint is protected by a database-backed fixed-window limiter. The implementation adds `eschool.security_event_rate_limits` and the SECURITY DEFINER function `eschool.consume_security_event_rate_limit(text,integer,integer)`.
+The unauthenticated `login_failed` security-event endpoint is protected by a database-backed fixed-window limiter. The implementation adds `eschool.api_rate_limits` and the SECURITY DEFINER function `eschool.consume_api_rate_limit(text,integer,integer)`.
 
 - Default policy: 8 failed-login event writes per source IP per 15-minute window.
 - The server computes an HMAC-SHA256 bucket key using the server-only Supabase service-role secret; raw IP addresses are not persisted in the limiter table.
@@ -734,3 +734,16 @@ The unauthenticated `login_failed` security-event endpoint is protected by a dat
 - Request bodies are capped at 2 KiB. Authenticated event identity is derived from Supabase Auth, not caller-supplied email or user IDs.
 
 The migration is committed to the backend feature branch but has **not** been applied to the shared Supabase project. It depends on the already-created `eschool` schema and must be included in the reviewed baseline/migration replay before endpoint activation. Confirm the deployment proxy's `x-forwarded-for` behavior in the actual Vercel environment and test spoofing/forwarding behavior before production.
+
+
+## 28. Public school application abuse protection
+
+The public school application endpoint now consumes a separate HMAC bucket through the same private `eschool.consume_api_rate_limit` function:
+
+- 3 submissions per source IP per 60-minute window.
+- Bucket namespace is `public-school-application`, separate from failed-login events.
+- The request body remains capped at 16 KiB and each field has a maximum length.
+- Missing source IP, missing secret or limiter database failure returns HTTP 503; excess submissions return HTTP 429.
+- The limiter stores only HMAC bucket keys and periodically removes buckets idle for more than 30 days.
+
+The endpoint still performs a read-before-insert duplicate check. That check is not race-proof by itself. The final baseline must add a database-enforced duplicate/idempotency strategy after the business rule for repeat applications is confirmed. The Vercel proxy's source-IP header behavior must be verified before production.
