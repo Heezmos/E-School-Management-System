@@ -192,12 +192,36 @@ export async function POST(request: Request) {
       password_change_required: true
     });
   } catch (error) {
-    const cleanup = await admin.auth.admin.deleteUser(uid);
-    if (cleanup.error) {
+    // Remove any dependent records created before the failure. Check every
+    // compensation step; never delete the Auth identity while dependent rows
+    // remain in an unknown state.
+    const cleanupSteps = [
+      () => admin.from("students").delete().eq("profile_id", uid),
+      () => admin.from("teachers").delete().eq("profile_id", uid),
+      () => admin.from("guardians").delete().eq("profile_id", uid),
+      () => admin.from("user_school_roles").delete().eq("user_id", uid),
+      () => admin.from("profiles").delete().eq("id", uid)
+    ];
+
+    let cleanupError: string | null = null;
+    for (const cleanupStep of cleanupSteps) {
+      const result = await cleanupStep();
+      if (result.error) {
+        cleanupError = result.error.message;
+        break;
+      }
+    }
+
+    if (!cleanupError) {
+      const authCleanup = await admin.auth.admin.deleteUser(uid);
+      if (authCleanup.error) cleanupError = authCleanup.error.message;
+    }
+
+    if (cleanupError) {
       console.error("E-School onboarding compensation failed", {
         userId: uid,
         cause: error instanceof Error ? error.message : "Unknown database error",
-        cleanupError: cleanup.error.message
+        cleanupError
       });
       return NextResponse.json({
         error: "User onboarding failed and automatic cleanup was incomplete. Platform support must reconcile this account.",
