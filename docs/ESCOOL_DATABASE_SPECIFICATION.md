@@ -303,3 +303,14 @@ A focused source pass over the current main-branch API routes confirms the follo
 - The API calls refresh_assessment_reminders() after updating reminder settings. Its implementation, return type, side effects and privilege model remain unverified.
 
 Do not treat this table as the final DDL. It is a field-reference checkpoint to guide the remaining source audit and migration design.
+
+
+## 14. Additional portal/RLS contract findings
+
+The school-admin analytics page and parent progress-analytics page both read the global platform_settings keys pass_mark and attendance_risk_threshold. The RLS design must therefore provide narrowly scoped, read-only access to these two non-secret settings for authenticated school administrators and parents, while keeping all platform-setting writes restricted to super-admin operations. Do not grant broad platform_settings access to every authenticated user merely to satisfy these two reads; preferably expose a restricted view or a narrowly scoped read function.
+
+The parent portal's guardian lookup has been corrected in draft PR #4 to select only the guardian ID actually used by the page. This avoids an unnecessary dependency on duplicate guardian identity/contact columns when the application stores canonical identity details in profiles.
+
+Draft PR #3 corrects the student score upsert conflict target to include school_id, matching the composite uniqueness rule proposed by the existing integrity migration. The eschool baseline must implement the same unique key and the route must be integration-tested before release.
+
+Both changes are isolated on feature branches and remain unmerged pending integration testing. No production database or deployment has been changed.
