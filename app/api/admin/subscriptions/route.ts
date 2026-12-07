@@ -174,7 +174,7 @@ export async function POST(request: Request) {
     let restoreFailed = false;
     for (const row of previous || []) {
       const restore = await admin.from("school_subscriptions")
-        .update({ status: row.status, updated_at: new Date().toISOString() })
+        .update({ status: row.status, updated_at: row.updated_at })
         .eq("id", row.id);
       if (restore.error) restoreFailed = true;
     }
