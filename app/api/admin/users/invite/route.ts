@@ -141,7 +141,7 @@ export async function POST(request: Request) {
         profile_id: uid,
         teacher_number: String(body.teacher_number).trim(),
         employment_status: "active",
-        hire_date: body.hire_date || null,
+        hire_date: String(body.hire_date || "").trim() || null,
         specialization: String(body.specialization || "").trim() || null
       });
       if (error) throw error;
@@ -166,9 +166,9 @@ export async function POST(request: Request) {
         first_name: firstName,
         middle_name: String(body.middle_name || "").trim() || null,
         last_name: lastName,
-        date_of_birth: body.date_of_birth || null,
-        gender: body.gender || null,
-        admission_date: body.admission_date || null,
+        date_of_birth: String(body.date_of_birth || "").trim() || null,
+        gender: String(body.gender || "").trim() || null,
+        admission_date: String(body.admission_date || "").trim() || null,
         status: "active"
       });
       if (error) throw error;
