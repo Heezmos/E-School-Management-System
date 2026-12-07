@@ -366,7 +366,7 @@ The consolidated release-preparation branch now also corrects the administrator 
 - Super-admin access is resolved from the authenticated membership table, not caller-supplied metadata, and the selected school is checked for active status.
 - Malformed JSON is handled as a client error.
 - Profile, role, teacher/guardian/student and audit writes are all checked. Previously the profile-upsert and audit-insert errors were ignored.
-- If any database write fails after Auth user creation, the route attempts to delete the newly created Auth user. If compensation fails, it returns a support-reconciliation error instead of silently claiming success.
+- If any database write fails after Auth user creation, the route removes any partially created student, teacher, guardian, role and profile rows in dependency order, then attempts to delete the Auth user. Every compensation result is checked; if cleanup fails, it returns a support-reconciliation error instead of silently claiming success.
 - Date and enum-like input values are normalized from untrusted request data.
 
 This is a compensating workflow, not a fully atomic transaction: Auth Admin API calls cannot participate in a Postgres transaction. The longer-term preferred design is a carefully permissioned onboarding RPC plus a controlled Auth provisioning workflow or durable onboarding state machine. The current code must be integration-tested against the completed schema before it is released.
@@ -396,3 +396,6 @@ The new migration series should be authored independently and split into reviewa
 7. Test fixtures and automated negative/positive authorization checks.
 
 Do not create any of these migrations from assumptions alone. Each stage must be reconciled against the full source contract, then replayed against an isolated empty test database before applying to the shared project.
+
+
+The teacher score submission route also now checks the audit insert result. A failed audit write is surfaced as an explicit server error rather than silently returning success. The score upsert itself may already have committed, so the response tells the caller not to blindly resubmit and to request reconciliation; the upsert key makes a controlled retry idempotent for the same assessment/student pair.
