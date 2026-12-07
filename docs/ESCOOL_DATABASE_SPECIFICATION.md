@@ -654,3 +654,19 @@ References:
 - https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically
 - https://supabase.com/docs/guides/api/using-custom-schemas
 - https://supabase.com/docs/guides/api/securing-your-api
+
+
+## 22. Release-preparation fixes added after the route audit
+
+The consolidated draft PR now also hardens two school-admin write routes:
+
+- Timetable creation validates that the selected academic year, class, subject, optional term and optional teacher belong to the caller's school; it checks that the class belongs to the selected year, the term belongs to the same year, the class and subject are active, and the day/time range is valid before inserting.
+- Calendar-event creation validates optional year, term and class references against the caller's school, checks term/class alignment to the selected year, and rejects invalid event date ranges.
+
+These route validations are defence in depth only. The final database still must enforce the same-school composite foreign keys and date/time checks so privileged or future code paths cannot bypass them.
+
+The teacher invitation path now initializes both teacher status fields to active. Their intended meanings in the baseline are:
+- `status`: application access/eligibility state used by teacher portal workflows.
+- `employment_status`: employment lifecycle state used by school administration and staffing views.
+
+The schema should constrain these fields independently and the UI/API must not treat one as a substitute for the other.
