@@ -375,3 +375,5 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Force the public school-application audit insert to fail after application creation; verify the application is deleted, or an explicit reconciliation error is returned if deletion fails.
 
 - Force platform-settings update or audit failure; verify both value and original updated_by/updated_at metadata are restored. Verify settings are removed if they did not exist before the attempted update.
+
+- Force a guardian-link PATCH to fail after clearing the prior primary relationship; verify both the edited link's original is_primary value and every previous primary guardian state are restored.
