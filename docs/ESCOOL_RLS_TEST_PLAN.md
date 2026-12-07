@@ -392,3 +392,8 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Force the payment insert to fail after intent logging; verify a failed-outcome event is recorded.
 - Force the completion audit insert to fail after payment insert; verify the payment remains intact, the intent audit event remains, and the API returns payment_id and attempt_id with a reconciliation error.
 - Verify amount, currency, payment date, subscription, payment status and attempt identifier are traceable without storing secrets.
+## 29. Account profile update
+
+- Attempt to update another user's profile by supplying a different user ID; the route must ignore request-supplied IDs and use only the Auth-verified ID.
+- Submit oversized, malformed, empty-name and overlength profile values; expect rejection.
+- Force audit insertion to fail after profile update; verify first name, last name, phone and updated_at are restored exactly.
