@@ -44,7 +44,8 @@ export async function POST(request: Request) {
 
   const termId = String(body.term_id || assignment.term_id || "");
   const attendanceDate = String(body.attendance_date || "");
-  if (!termId || !/^\d{4}-\d{2}-\d{2}$/.test(attendanceDate)) {
+  const parsedAttendanceDate = new Date(`${attendanceDate}T00:00:00.000Z`);
+  if (!termId || !/^\d{4}-\d{2}-\d{2}$/.test(attendanceDate) || !Number.isFinite(parsedAttendanceDate.getTime()) || parsedAttendanceDate.toISOString().slice(0, 10) !== attendanceDate) {
     return NextResponse.json({ error: "A valid term and attendance date are required." }, { status: 400 });
   }
 
