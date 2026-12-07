@@ -79,7 +79,7 @@ export async function PATCH(request: Request) {
 
   const admin = createAdminClient();
   const { data: current, error: readError } = await admin.from("subscription_plans")
-    .select("is_active,name,code")
+    .select("is_active,name,code,updated_at")
     .eq("id", body.id)
     .maybeSingle();
   if (readError) return NextResponse.json({ error: "Unable to load subscription plan." }, { status: 500 });
@@ -103,6 +103,16 @@ export async function PATCH(request: Request) {
     new_values: { is_active: body.is_active, name: current.name, code: current.code },
     reason: "Super Admin changed plan availability"
   });
-  if (auditError) return NextResponse.json({ error: "Plan availability changed, but audit logging failed. Reconciliation is required." }, { status: 500 });
+  if (auditError) {
+    const restore = await admin.from("subscription_plans")
+      .update({ is_active: current.is_active, updated_at: current.updated_at })
+      .eq("id", body.id)
+      .eq("is_active", body.is_active);
+    return NextResponse.json({
+      error: restore.error
+        ? "Plan availability audit failed and rollback requires reconciliation."
+        : "Plan availability was restored because audit logging failed."
+    }, { status: 500 });
+  }
   return NextResponse.json({ ok: true });
 }
