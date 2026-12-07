@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPrimaryRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(req: Request) {
   const ctx = await getPrimaryRole();
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Enter a valid event date range." }, { status: 400 });
   }
 
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const [year, term, klass] = await Promise.all([
     academicYearId
       ? supabase.from("academic_years").select("id").eq("id", academicYearId).eq("school_id", ctx.schoolId).maybeSingle()
