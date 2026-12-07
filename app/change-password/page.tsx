@@ -38,8 +38,8 @@ export default function ChangePasswordPage() {
     const password = String(form.get("password") || "");
     const confirmPassword = String(form.get("confirm_password") || "");
 
-    if (password.length < 8) {
-      setError("Your new password must be at least 8 characters.");
+    if (password.length < 12) {
+      setError("Your new password must be at least 12 characters.");
       setLoading(false);
       return;
     }
@@ -126,9 +126,9 @@ export default function ChangePasswordPage() {
             <input
               name="password"
               type="password"
-              minLength={8}
+              minLength={12}
               required
-              placeholder="Minimum 8 characters"
+              placeholder="Minimum 12 characters"
               autoComplete="new-password"
             />
           </div>
