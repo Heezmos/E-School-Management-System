@@ -48,7 +48,14 @@ export async function POST(request: Request) {
     new_values: payload,
     reason: "Super Admin created school application"
   });
-  if (auditError) return NextResponse.json({ error: "Application was created, but audit logging failed. Reconciliation is required." }, { status: 500 });
+  if (auditError) {
+    const rollback = await admin.from("school_applications").delete().eq("id", created.id);
+    return NextResponse.json({
+      error: rollback.error
+        ? "Application audit failed and rollback requires reconciliation."
+        : "Application was removed because audit logging failed."
+    }, { status: 500 });
+  }
   return NextResponse.json({ ok: true, id: created.id });
 }
 
