@@ -865,3 +865,10 @@ This section supersedes earlier route-audit observations where subsequent sectio
 No production release, PR merge or database migration is authorized by this status note.
 
 **Auth configuration requirement:** set the Supabase Auth minimum password length to 12 (and the chosen password-strength policy) at the project level before release. The UI and server route checks are defence in depth; they do not replace Auth's server-side password policy for clients that call the Auth API directly.
+
+
+## 37. Shared Supabase project security-advisor boundary
+
+A fresh Supabase advisor scan of the shared DVL Projects project reported existing findings in the pre-existing `public`, `dvl_connect` and `dvl_connect_private` schemas, including SECURITY DEFINER RPCs executable by browser roles and leaked-password protection disabled at the shared Auth-project level. These findings are not E-School objects and this backend branch does not alter them.
+
+Do not bulk-revoke grants, rewrite shared functions, or change the project-wide Auth password policy as part of E-School migration without an owner-approved cross-venture impact review. Before production, the DVL platform owner should review the exposed functions individually, confirm intended public RPCs and add explicit least-privilege grants. E-School must keep all privileged operations server-only and must not inherit permissive grants from other schemas.
