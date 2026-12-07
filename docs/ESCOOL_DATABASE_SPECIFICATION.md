@@ -329,3 +329,29 @@ This central client configuration means existing .from() and .rpc() calls resolv
 **This application change must not be deployed before the database release.** Before deployment, the eschool schema must be added to Supabase Data API exposed schemas, authenticated and service_role must receive the reviewed minimum object grants, anon must remain without access, and every exposed table must have RLS policies tested. The shared-project current privilege snapshot intentionally does not yet grant authenticated schema USAGE.
 
 Supabase documentation confirms the supported JavaScript client option is db.schema and that custom schemas require both API exposure and SQL grants. No Data API setting or database grant has been changed in this work.
+
+
+## 16. Additional page-level field references and verification tooling
+
+A second portal-page pass adds these field references to the column contract:
+
+- students: profile_id, date_of_birth, gender, created_at, school_id, status.
+- academic_years: name, start_date, end_date, is_current, status.
+- terms: name, sequence_number, start_date, end_date, status.
+- class_levels: name, code, sequence_number.
+- classes: name, code, capacity, academic_year_id, class_level_id, status.
+- teachers: profile_id, teacher_number, employment_status, specialization, status.
+- guardians: profile_id, occupation, address.
+- teacher_assignments: assignment_type, teacher_id, academic_year_id, term_id, class_id, subject_id, status.
+- assessment_categories: name, default_weight, academic_year_id, term_id, status.
+- student_scores: raw_score, percentage_score, weighted_score, teacher_remark, entered_by, updated_at.
+- report_cards: overall_percentage, overall_grade, class_position, attendance_percentage, promotion_status, general_remark, status, published_at, created_at.
+- report_card_subjects: percentage, grade, position, teacher_remark.
+- attendance_records: status, remark, created_at.
+- platform_settings: category, label, description, setting_key, value, updated_at.
+
+A source inconsistency was found and addressed in the consolidated draft PR: the teacher dashboard filtered assessments by teacher_assignment_id, while the assessment creation and teacher assessment workflows use teacher_id. The dashboard now filters by teacher_id and school_id. The baseline should use teacher_id as the canonical ownership reference unless a deliberate, fully populated assignment FK is introduced and the application is migrated consistently.
+
+### Verification tooling gap
+
+The inspected repository has no package lockfile, no CI workflow under .github/workflows, and package.json currently defines only dev, build and start scripts. This means there is no reproducible dependency install or automated build/test gate in the current repository. Before production release, pin dependencies and commit the appropriate lockfile, add a type-check command and CI workflow, and implement automated database/RLS integration tests. Do not interpret source review or a successful Vercel deployment as proof of tenant isolation.
