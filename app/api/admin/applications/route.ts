@@ -147,7 +147,7 @@ export async function PATCH(request: Request) {
     if (auditError) {
       const removeSchool = await admin.from("schools").delete().eq("id", school.id);
       const restoreApplication = await admin.from("school_applications")
-        .update({ status: "pending", reviewed_by: null, reviewed_at: null, updated_at: new Date().toISOString() })
+        .update({ status: application.status, reviewed_by: application.reviewed_by, reviewed_at: application.reviewed_at, updated_at: application.updated_at })
         .eq("id", application.id).eq("status", "approved");
       return NextResponse.json({
         error: removeSchool.error || restoreApplication.error
