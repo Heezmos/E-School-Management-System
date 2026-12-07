@@ -1,4 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
+import type { Database } from "@/types/database";
 
 export function createClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -8,6 +9,5 @@ export function createClient() {
     throw new Error("Missing Supabase browser environment variables");
   }
 
-  // E-School is isolated from the other DVL products in the shared project.
-  return createBrowserClient(supabaseUrl, supabaseKey).schema("eschool");
+  return createBrowserClient<Database>(supabaseUrl, supabaseKey).schema("eschool");
 }
