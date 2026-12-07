@@ -254,3 +254,52 @@ The repository currently declares only dev, build and start scripts; no test or 
 ### 12.4 Shared-project security findings remain out of scope
 
 The connected Supabase security advisor currently reports SECURITY DEFINER execution warnings in existing DVL Connect, EziGo and Farmers Connect functions, plus disabled leaked-password protection. These findings are outside the empty eschool namespace. They are recorded as shared-project risks and must not be silently changed as part of E-School reconstruction.
+
+
+## 13. Confirmed field-level API contract samples (7 December 2026)
+
+A focused source pass over the current main-branch API routes confirms the following fields are directly read or written. These are confirmed application references, not a complete column definition; optionality, SQL types, defaults, indexes and all page-level fields still require the full audit.
+
+| Table | Confirmed fields referenced by API code |
+|---|---|
+| schools | id, name, school_code, email, phone, address, city, country, status, updated_at |
+| school_applications | id, school_name, school_code, contact_name, contact_email, contact_phone, address, city, country, notes, status, reviewed_by, reviewed_at, updated_at |
+| profiles | id, first_name, last_name, email, phone, is_active, updated_at |
+| user_school_roles | user_id, school_id, role, is_active, created_at |
+| platform_settings | setting_key, value, updated_by, updated_at |
+| audit_logs | school_id, user_id, action, entity_type, entity_id, old_values, new_values, reason, metadata |
+| subscription_plans | id, name, code, description, billing_cycle, price, setup_fee, trial_days, grace_period_days, features, currency, max_students, max_teachers, is_active |
+| school_subscriptions | id, school_id, plan_id, status, starts_at, ends_at, amount, currency, notes, created_by |
+| subscription_payments | id, school_subscription_id, school_id, amount, currency, payment_date, payment_method, reference, period_start, period_end, status, notes, recorded_by |
+| academic_years | id, school_id, start_date, end_date, is_current, status |
+| terms | id, school_id, academic_year_id, start_date, end_date |
+| class_levels | id, school_id |
+| classes | id, school_id, academic_year_id, class_level_id, name, code, capacity, status |
+| subjects | id, school_id, name, code, description, status |
+| student_enrollments | id, school_id, student_id, academic_year_id, class_id, enrollment_status, promotion_status, completed_at |
+| student_guardians | id, school_id, student_id, guardian_id, relationship, is_primary, can_receive_notifications |
+| teacher_assignments | id, school_id, teacher_id, academic_year_id, term_id, class_id, subject_id, assignment_type, status |
+| assessments | id, school_id, academic_year_id, term_id, class_id, subject_id, teacher_id, assessment_category_id, title, description, maximum_score, weight_percentage, assessment_date, status, submitted_at, approved_at, approved_by, published_at |
+| student_scores | school_id, assessment_id, student_id, weighted_score |
+| grading_scales | id, school_id, status, is_default |
+| grade_bands | id, grading_scale_id, letter_grade, min_score, max_score |
+| attendance_sessions | id, school_id, academic_year_id, term_id, class_id, attendance_date, recorded_by, status |
+| attendance_records | school_id, attendance_session_id, student_id, status |
+| teacher_remarks | id, school_id, student_id, teacher_id, academic_year_id, term_id, class_id, subject_id, remark_type, remark, visibility |
+| announcements | id, school_id, created_by, title, message, audience_scope, audience_roles, class_id, priority, status, publish_at, expires_at |
+| announcement_notifications | id, announcement_id, user_id, read_at, created_at |
+| school_calendar_events | id, school_id, academic_year_id, term_id, title, description, event_type, starts_at, ends_at, class_id, created_by, status |
+| class_timetable_entries | id, school_id, academic_year_id, term_id, class_id, subject_id, teacher_id, day_of_week, start_time, end_time, room, created_by, status |
+| support_tickets | id, school_id, status, priority |
+| support_ticket_messages | ticket_id, sender_id, message, is_internal |
+
+### 13.1 Source-derived constraints and unresolved details
+
+- Several write paths use service-role clients and depend on server-side school checks before inserts/updates. The database must still enforce same-school foreign-key relationships; API checks alone are insufficient.
+- The teacher score route upserts on the conflict target assessment_id,student_id. The intended unique constraint must be compatible with this upsert while also preventing cross-school references. A composite key may require changing the route's onConflict target.
+- The school application endpoint is public and uses privileged access; a unique index or transaction-level deduplication is needed to close the race between duplicate check and insert.
+- Notification rows currently receive announcement_id and user_id from the publisher. The final schema must decide whether school_id is stored redundantly or derived through the announcement relation, and RLS must scope recipients to the signed-in user.
+- Subscription changes and payment writes are multi-step operations. The final implementation should use transactional database functions for state transitions and audit writes where partial completion would create inconsistent billing records.
+- The API calls refresh_assessment_reminders() after updating reminder settings. Its implementation, return type, side effects and privilege model remain unverified.
+
+Do not treat this table as the final DDL. It is a field-reference checkpoint to guide the remaining source audit and migration design.
