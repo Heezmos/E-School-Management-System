@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     const bucketKey = createHmac("sha256", secret).update(ip).digest("hex");
     const { data: allowed, error: rateLimitError } = await admin
       .schema("eschool")
-      .rpc("consume_security_event_rate_limit", {
+      .rpc("consume_api_rate_limit", {
         p_bucket_key: bucketKey,
         p_limit: 8,
         p_window_seconds: 900
