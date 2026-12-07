@@ -286,3 +286,16 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Force calendar/timetable create/delete audit failures; verify rollback/restoration.
 - Attempt teacher remarks for another class/student, wrong term, inactive teacher or inactive assignment; expect rejection.
 - Force teacher remark audit failure; verify the new remark is removed or reconciliation is required.
+
+
+## 18. Academic structure and school administrator lifecycle
+
+- Attempt subject/class creation with invalid year/class-level ownership, invalid capacity and duplicate code/name values; expect validation and database uniqueness enforcement.
+- Force subject/class create, toggle and audit failures; verify rollback or explicit reconciliation.
+- Attempt platform school update as a school administrator; expect 403. As Super Admin, race school status/profile changes; conditional updates must detect stale state.
+- Force school update audit failure; verify previous profile/status is restored.
+- Attempt school administrator changes for a user not assigned to that school; expect 404 and no Auth mutation.
+- Attempt temporary passwords below 12 characters or above 256; expect rejection.
+- Change administrator email/name/password and verify unrelated Auth metadata is preserved.
+- Deactivate an administrator assignment and verify the membership row remains for historical traceability, the Auth identity remains, and the user loses school-admin access.
+- Force role/Auth/audit updates to fail; verify role restoration where possible and explicit reconciliation where Auth changes cannot be safely reversed.
