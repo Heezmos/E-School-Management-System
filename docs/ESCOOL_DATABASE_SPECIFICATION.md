@@ -418,7 +418,7 @@ The release-preparation branch now contains:
 - `.github/workflows/ci.yml` to install dependencies, run TypeScript verification and run the Next.js production build.
 - Dummy Supabase environment values for build-time validation only; no real credentials are committed.
 
-This is a transitional CI workflow because the repository still has no committed package lockfile. It currently uses `npm install`, not reproducible `npm ci`. The workflow has not yet run on this PR, and no type-check or build result is claimed. Before production release, commit a reviewed lockfile, switch CI to `npm ci`, then require the workflow to pass on the final release commit.
+This is a transitional CI workflow because the repository still has no committed package lockfile. It currently uses `npm install`, not reproducible `npm ci`. The workflow has now passed once on the tested application commit noted in Section 24. It still uses `npm install`, not reproducible `npm ci`, because no lockfile is committed. Before production release, commit a reviewed lockfile, switch CI to `npm ci`, then require the workflow to pass on the final release commit.
 
 
 ## 22. Subscription lifecycle route hardening
@@ -450,7 +450,7 @@ The first GitHub Actions type-check exposed pre-existing compile errors and one 
 - School setup form payload typing now permits its boolean `is_current` value.
 - Supabase middleware cookie updates now have an explicit cookie type.
 
-The original CI run failed at the TypeScript step and therefore did not execute the build. A new workflow run is required against the corrective commit; no passing result is claimed until GitHub reports it.
+The original CI run failed at the TypeScript step and therefore did not execute the build. After the corrective pass, GitHub Actions run `47803589281` completed successfully on commit `ba784ea42834b86b5a7eb895ee5b88054a16cc`: dependency installation, TypeScript type-check and Next.js production build all passed. Subsequent changes to this branch after that tested commit have been documentation-only; no application source changed after the successful run.
 
 
 ## 25. Result generation requires a database transaction
