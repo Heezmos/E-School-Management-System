@@ -384,3 +384,4 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Force Auth to reject the reset; verify a failed-outcome audit event is written.
 - Force the completion audit insert to fail after Auth succeeds; verify the request-intent event remains and the API returns an explicit reconciliation error.
 - Confirm no password or temporary password value is written into audit metadata.
+- Force teacher-assignment create audit failure; verify the newly created assignment is removed. Force status-change or soft-deactivation audit failure; verify the exact prior status and updated_at are restored.
