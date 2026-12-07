@@ -318,3 +318,6 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Verify the user can then resolve their role and enter the correct portal without a stale redirect.
 - Complete password recovery; verify password_recovered is accepted only for the authenticated recovery user and is recorded.
 - Submit password_recovered without an authenticated user; expect 401 and no audit row.
+
+
+- After configuring the Supabase Auth password policy, call the Auth API directly (bypassing the E-School UI and route) with a password shorter than 12 characters; confirm the project-level policy rejects it.
