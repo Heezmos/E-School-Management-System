@@ -11,7 +11,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sc
 
   const admin = createAdminClient();
   const { data: current, error: readError } = await admin.from("schools")
-    .select("id,name,school_code,email,phone,address,city,country,status")
+    .select("id,name,school_code,email,phone,address,city,country,status,updated_at")
     .eq("id", schoolId)
     .maybeSingle();
   if (readError) return NextResponse.json({ error: "Unable to load school." }, { status: 500 });
@@ -60,7 +60,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sc
     const rollback = await admin.from("schools").update({
       name: current.name, email: current.email, phone: current.phone,
       address: current.address, city: current.city, country: current.country,
-      status: current.status
+      status: current.status,
+      updated_at: current.updated_at
     }).eq("id", schoolId);
     return NextResponse.json({ error: rollback.error ? "School audit failed and rollback requires reconciliation." : "School update was rolled back because audit logging failed." }, { status: 500 });
   }
