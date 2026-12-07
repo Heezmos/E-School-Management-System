@@ -595,3 +595,44 @@ Page-level embedded selects confirm the following relationship graph and fields:
 These embedded joins require actual foreign keys with unambiguous relationship names. When a tenant-owned table references another tenant-owned table, create composite tenant foreign keys and index both the referenced and referencing columns. Do not rely on Supabase relationship inference from UUID columns alone if it can produce ambiguous or cross-school relationships.
 
 The current schema specification now includes the API write fields and these page relationship fields, but a final complete column matrix still requires a final pass across the remaining Super Admin, teacher, parent and student page loaders, plus the support and analytics pages.
+
+
+## 20. Remaining portal read contracts (7 December 2026)
+
+The teacher, parent, student, Super Admin and analytics loaders add these confirmed field requirements and embedded relationships.
+
+### Teacher portal
+- `teacher_assignments` embeds `classes(name)` and `subjects(name)`; it reads assignment year/term/class/subject IDs and active status.
+- `student_enrollments` embeds `students(first_name,last_name,student_number)` for assigned classes.
+- `school_calendar_events` embeds `classes(name)`.
+- `class_timetable_entries` embeds classes, subjects and teachers → profiles.
+- `announcements` embeds classes; `announcement_notifications` embeds announcements.
+- `teacher_remarks` embeds students.
+- Teacher analytics reads `assessments`, `student_scores.percentage_score`, `attendance_records` joined to attendance sessions, and the two approved platform settings.
+- Assessment authoring reads `assessment_categories(name,default_weight,academic_year_id,term_id)`.
+
+### Parent and student portals
+- Parent portal resolves guardian through `guardians.profile_id`, links via `student_guardians`, and reads linked student `id`, `first_name`, `last_name`, `student_number`.
+- Parent report cards include `overall_percentage`, `overall_grade`, `class_position`, `attendance_percentage`, `promotion_status`, `general_remark`, `status`, `published_at`, `created_at`, academic year, term, class and subject breakdowns.
+- Student portal resolves the student by `students.profile_id` and reads identity fields, active enrolment, class/year, teacher assignments, subjects, assessments and own student scores.
+- Student assessment rows require `raw_score`, `percentage_score`, `weighted_score`, `teacher_remark`; only published assessments and the signed-in student's own score may be visible.
+- Parent/student timetable and calendar queries require audience filtering so a class-specific event does not leak to unrelated families or students.
+
+### Super Admin and platform analytics
+- School directory reads `schools` identity, contact, status and created timestamp.
+- Applications directory reads application contact and review state.
+- Subscription directory joins schools and subscription plans; plans expose full configuration to Super Admin only.
+- Platform-user directory joins `user_school_roles` to profiles and schools.
+- Audit viewer joins audit actors to profiles and schools.
+- Platform analytics aggregates schools, memberships, students, teachers, classes, assessments, attendance, subscriptions, payments, scores, report cards, subjects, terms and academic years.
+- Support dashboard joins `support_tickets` with `support_ticket_messages`.
+
+### Additional confirmed columns
+- `students`: `profile_id`, `student_number`, `admission_number`, `first_name`, `middle_name`, `last_name`, `date_of_birth`, `gender`, `admission_date`, `status`, `created_at`.
+- `teachers`: `profile_id`, `teacher_number`, `status`, `employment_status`, `specialization`, `created_at`.
+- `guardians`: `profile_id`, `first_name`, `last_name`, `phone`, `email`, `status`, `occupation`, `address`, `created_at`.
+- `report_cards`: `attendance_percentage`, `promotion_status`, `general_remark`, `class_position`, `published_at`.
+- `student_scores`: `percentage_score` is required by analytics and student views in addition to raw and weighted scores.
+- `audit_logs`: Super Admin viewer also requires `created_at` and profile/school relationship joins.
+
+**Remaining caveat:** the exact complete schema still needs the final support and super-admin page reads, the full parent report-card branches, all reusable client-side mutation payloads, and a check of generated types or the original database dump. Do not mark the column matrix complete yet.
