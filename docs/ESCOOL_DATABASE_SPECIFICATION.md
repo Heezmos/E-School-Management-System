@@ -918,3 +918,10 @@ Teacher assessment submission now restores the prior status and submission/appro
 Public school application submissions are now recorded in the audit ledger after insert. If audit persistence fails, the new application is deleted; incomplete cleanup is surfaced as a reconciliation error. Public submissions remain rate-limited by the database-backed HMAC bucket.
 
 The CI workflow now runs scripts/verify-migration-chain.mjs before type-check/build. It asserts that the three remote schema-boundary versions and rate-limit migration are present in order, version prefixes are unique, and the archived legacy public-schema migrations have not been reintroduced into the active chain.
+
+
+## 45. Shared-project migration ownership warning
+
+The connected Supabase project contains many existing DVL venture migrations (Ecofarms, EziGo and DVL Connect) that are not represented in this E-School repository. Restoring the three E-School boundary files aligns those specific versions only; it does not make this repository a complete migration source for the shared project.
+
+Do not run `supabase db push`, `supabase migration repair`, or a full migration replay from this repository against the shared DVL project. That could create false drift or omit other ventures' schema history. Before any shared-project migration, consolidate the full project migration history into its canonical repository or use a verified isolated database and a carefully scoped E-School-only migration procedure. The rate-limit migration and future baseline must remain unapplied until this is resolved.
