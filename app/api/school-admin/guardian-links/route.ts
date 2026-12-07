@@ -53,10 +53,12 @@ export async function POST(request: Request) {
   const { data: created, error: insertError } = await admin.from("student_guardians")
     .insert(payload).select("id").single();
   if (insertError || !created) {
+    let restoreFailed = false;
     for (const row of previousPrimary) {
-      await admin.from("student_guardians").update({ is_primary: true }).eq("id", row.id).eq("school_id", ctx.schoolId);
+      const restore = await admin.from("student_guardians").update({ is_primary: true }).eq("id", row.id).eq("school_id", ctx.schoolId);
+      if (restore.error) restoreFailed = true;
     }
-    return NextResponse.json({ error: "Unable to create guardian relationship." }, { status: 400 });
+    return NextResponse.json({ error: restoreFailed ? "Guardian relationship creation failed and primary guardian restoration requires reconciliation." : "Unable to create guardian relationship." }, { status: restoreFailed ? 500 : 400 });
   }
 
   const { error: auditError } = await admin.from("audit_logs").insert({
@@ -124,10 +126,12 @@ export async function PATCH(request: Request) {
   const { data: changed, error: updateError } = await admin.from("student_guardians").update(update)
     .eq("id", id).eq("school_id", ctx.schoolId).select("id").maybeSingle();
   if (updateError || !changed) {
+    let restoreFailed = false;
     for (const row of previousPrimary) {
-      await admin.from("student_guardians").update({ is_primary: true }).eq("id", row.id).eq("school_id", ctx.schoolId);
+      const restore = await admin.from("student_guardians").update({ is_primary: true }).eq("id", row.id).eq("school_id", ctx.schoolId);
+      if (restore.error) restoreFailed = true;
     }
-    return NextResponse.json({ error: "Unable to update guardian relationship." }, { status: 400 });
+    return NextResponse.json({ error: restoreFailed ? "Guardian relationship update failed and primary guardian restoration requires reconciliation." : "Unable to update guardian relationship." }, { status: restoreFailed ? 500 : 400 });
   }
 
   const { error: auditError } = await admin.from("audit_logs").insert({
