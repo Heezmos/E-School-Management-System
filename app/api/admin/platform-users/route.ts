@@ -26,7 +26,7 @@ export async function PATCH(request: Request) {
   if (action === "disable" || action === "enable") {
     const enabled = action === "enable";
     const { data: profile, error: profileReadError } = await admin.from("profiles")
-      .select("is_active")
+      .select("is_active,updated_at")
       .eq("id", userId)
       .maybeSingle();
     if (profileReadError) return NextResponse.json({ error: "Unable to load target user profile." }, { status: 500 });
@@ -41,7 +41,7 @@ export async function PATCH(request: Request) {
       .update({ is_active: enabled })
       .eq("user_id", userId);
     if (roleUpdateError) {
-      const restore = await admin.from("profiles").update({ is_active: profile.is_active }).eq("id", userId);
+      const restore = await admin.from("profiles").update({ is_active: profile.is_active, updated_at: profile.updated_at }).eq("id", userId);
       return NextResponse.json({ error: restore.error ? "Role update failed and profile rollback requires reconciliation." : "Unable to update user roles; profile change was rolled back." }, { status: 500 });
     }
 
