@@ -372,3 +372,4 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Force the teacher assessment submission audit insert to fail; verify the prior status and submitted/approved/published timestamps are restored.
 - Force the school profile update audit insert to fail; verify email, phone, address, city and country return to their exact previous values.
 - Force each restoration operation to fail; verify explicit reconciliation errors and no false success response.
+- Force the public school-application audit insert to fail after application creation; verify the application is deleted, or an explicit reconciliation error is returned if deletion fails.
