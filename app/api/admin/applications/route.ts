@@ -90,7 +90,11 @@ export async function PATCH(request: Request) {
       new_values: { status: "rejected", school_name: application.school_name },
       reason: "Super Admin rejected school application"
     });
-    if (auditError) return NextResponse.json({ error: "Application was rejected, but audit logging failed. Reconciliation is required." }, { status: 500 });
+    if (auditError) {
+      const restore = await admin.from("school_applications").update({ status: "pending", reviewed_by: null, reviewed_at: null, updated_at: new Date().toISOString() })
+        .eq("id", application.id).eq("status", "rejected");
+      return NextResponse.json({ error: restore.error ? "Application rejection audit failed and restoration requires reconciliation." : "Application was restored to pending because audit logging failed." }, { status: 500 });
+    }
     return NextResponse.json({ ok: true });
   }
 
@@ -134,7 +138,15 @@ export async function PATCH(request: Request) {
       reason: "Super Admin approved school application"
     });
     if (auditError) {
-      return NextResponse.json({ error: "School was created and application approved, but audit logging failed. Reconciliation is required.", school_id: school.id }, { status: 500 });
+      const removeSchool = await admin.from("schools").delete().eq("id", school.id);
+      const restoreApplication = await admin.from("school_applications")
+        .update({ status: "pending", reviewed_by: null, reviewed_at: null, updated_at: new Date().toISOString() })
+        .eq("id", application.id).eq("status", "approved");
+      return NextResponse.json({
+        error: removeSchool.error || restoreApplication.error
+          ? "Approval audit failed and automatic rollback was incomplete. Reconciliation is required."
+          : "School creation and application approval were rolled back because audit logging failed."
+      }, { status: 500 });
     }
     return NextResponse.json({ ok: true, school });
   }
