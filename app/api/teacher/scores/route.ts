@@ -16,7 +16,7 @@ export async function POST(request:Request){
  const allowed=new Set((enrolled||[]).map((x:any)=>x.student_id));
  for(const s of scores){const raw=Number(s.raw_score);if(!allowed.has(s.student_id)||!Number.isFinite(raw)||raw<0||raw>Number(a.maximum_score))return NextResponse.json({error:"One or more student scores are invalid."},{status:400});}
  const rows=scores.map((s:any)=>{const raw=Number(s.raw_score);const pct=raw/Number(a.maximum_score)*100;return{school_id:ctx.schoolId,assessment_id:a.id,student_id:s.student_id,raw_score:raw,percentage_score:pct,weighted_score:pct*Number(a.weight_percentage)/100,teacher_remark:String(s.teacher_remark||"").trim()||null,entered_by:ctx.user.id,updated_at:new Date().toISOString()}});
- const {error}=await admin.from("student_scores").upsert(rows,{onConflict:"assessment_id,student_id"}); if(error)return NextResponse.json({error:error.message},{status:400});
+ const {error}=await admin.from("student_scores").upsert(rows,{onConflict:"school_id,assessment_id,student_id"}); if(error)return NextResponse.json({error:error.message},{status:400});
  await admin.from("audit_logs").insert({school_id:ctx.schoolId,user_id:ctx.user.id,action:"teacher_save_scores",entity_type:"assessment",entity_id:a.id,metadata:{students:rows.length}});
  return NextResponse.json({ok:true});
 }
