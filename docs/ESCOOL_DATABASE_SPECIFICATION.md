@@ -761,3 +761,19 @@ The current feature branch adds explicit database-error handling and audit-resul
 - Teacher attendance: bounds payload size and row count, validates complete class attendance, checks all prerequisite reads and writes, and compensates on record/audit failures.
 
 These are defensive application checks, not a replacement for database transactions, same-school composite foreign keys, unique constraints or RLS. In particular, audit failures after score, assessment or status writes are reported explicitly but require a transaction-backed function for atomic rollback.
+
+
+## 30. Platform administration and billing route hardening
+
+Additional changes now cover platform-level privileged operations:
+
+- School application approval/rejection uses conditional pending-state transitions to prevent double review, validates contact details, and checks school cleanup/audit failures.
+- Direct school creation validates fields and records an audit event.
+- Subscription plan creation and availability changes validate currency, cycle, pricing and limits; audit outcomes are checked and availability updates are conditional.
+- Subscription payment recording validates currency/date/period, checks subscription lookup errors and surfaces audit failures with the created payment identifier.
+- Subscription status updates now use a conditional status transition to detect concurrent changes.
+- Support ticket status/priority/reply actions check lookups and writes, record audit events, and attempt compensation if audit persistence fails.
+- Platform user enable/disable checks role/profile lookups, restores profile/role state on partial failure, and checks audit outcomes. Password resets preserve existing Auth user metadata and require a 12–256 character temporary password.
+- Platform settings validate category-specific types and bounds, check existing settings, compensate on partial updates, refresh assessment reminders when configured, and audit the final change.
+
+These changes still do not make multi-table operations transactionally atomic. The final database baseline must provide transactional functions for user lifecycle, school approval, subscription replacement, support replies and platform settings where strict atomicity is required.
