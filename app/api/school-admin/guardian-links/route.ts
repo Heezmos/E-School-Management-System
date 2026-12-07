@@ -126,7 +126,12 @@ export async function PATCH(request: Request) {
   const { data: changed, error: updateError } = await admin.from("student_guardians").update(update)
     .eq("id", id).eq("school_id", ctx.schoolId).select("id").maybeSingle();
   if (updateError || !changed) {
-    let restoreFailed = false;
+    const restoreExisting = await admin.from("student_guardians").update({
+      relationship: existing.relationship,
+      is_primary: existing.is_primary,
+      can_receive_notifications: existing.can_receive_notifications
+    }).eq("id", id).eq("school_id", ctx.schoolId);
+    let restoreFailed = Boolean(restoreExisting.error);
     for (const row of previousPrimary) {
       const restore = await admin.from("student_guardians").update({ is_primary: true }).eq("id", row.id).eq("school_id", ctx.schoolId);
       if (restore.error) restoreFailed = true;
