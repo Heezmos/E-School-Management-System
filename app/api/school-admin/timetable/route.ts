@@ -89,7 +89,7 @@ export async function DELETE(req: Request) {
   }
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object" || !body.id) return NextResponse.json({ error: "Timetable entry id is required." }, { status: 400 });
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const { data: existing, error: readError } = await supabase.from("class_timetable_entries").select("*").eq("id", body.id).eq("school_id", ctx.schoolId).maybeSingle();
   if (readError) return NextResponse.json({ error: "Unable to load timetable entry." }, { status: 500 });
   if (!existing) return NextResponse.json({ error: "Timetable entry not found." }, { status: 404 });
