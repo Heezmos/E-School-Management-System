@@ -863,3 +863,5 @@ This section supersedes earlier route-audit observations where subsequent sectio
 7. Verify the preview and production environment variables, schema exposure and server-only service-role secret before deployment.
 
 No production release, PR merge or database migration is authorized by this status note.
+
+**Auth configuration requirement:** set the Supabase Auth minimum password length to 12 (and the chosen password-strength policy) at the project level before release. The UI and server route checks are defence in depth; they do not replace Auth's server-side password policy for clients that call the Auth API directly.
