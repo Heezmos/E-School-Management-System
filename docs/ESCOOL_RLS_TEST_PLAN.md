@@ -332,3 +332,13 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Race approval/publication status updates; exactly one conditional transition should succeed.
 - Force report-card audit failure; verify previous status and approval/publication timestamps are restored.
 - Force student-enrollment audit failure; verify enrollment status, promotion status, completion date and update timestamp are restored.
+
+
+## 22. School application audit and failed-login rate limiting
+
+- Force the Super Admin school-application insert audit to fail; verify the newly created application is deleted, or an explicit reconciliation error is returned if cleanup fails.
+- Force school application approval/rejection audit writes to fail; verify the application and school rows are restored/removed in the documented order.
+- Submit more than eight failed-login security events from the same Vercel client IP within 15 minutes; expect HTTP 429 and Retry-After.
+- Submit events from separate client IPs; verify buckets are independent and only HMAC identifiers, not raw IP addresses, are stored.
+- Remove the rate-limit table/function or its service-role privileges in a test environment; verify the endpoint fails closed with HTTP 503 rather than accepting unlimited events.
+- Verify that spoofed client-supplied forwarding headers cannot bypass the edge platform's trusted client-IP handling.
