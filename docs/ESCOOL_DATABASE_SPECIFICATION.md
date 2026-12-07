@@ -912,3 +912,6 @@ They have been preserved verbatim under supabase/legacy-migrations/ and removed 
 Teacher score submission now snapshots the previous score rows for the target assessment/student batch before upsert. If the required audit insert fails, the route removes the attempted batch and restores the previous rows; any cleanup/restore failure is returned as a reconciliation error. Assessment approval, return and publication now snapshot the previous status and timestamps, use conditional status updates, check audit persistence and attempt restoration if audit logging fails.
 
 These remain compensating multi-statement operations. A transaction-backed RPC is still required to make score batch writes plus audit insertion fully atomic and safe under concurrent submissions.
+## 44. Teacher assessment submission and school-profile rollback
+
+Teacher assessment submission now restores the prior status and submission/approval/publication timestamps if the required audit insert fails. School profile updates similarly restore the exact prior email, phone, address, city and country values when audit persistence fails.
