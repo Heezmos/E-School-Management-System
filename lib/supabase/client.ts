@@ -8,5 +8,6 @@ export function createClient() {
     throw new Error("Missing Supabase browser environment variables");
   }
 
-  return createBrowserClient(supabaseUrl, supabaseKey);
+  // E-School is isolated from the other DVL products in the shared project.
+  return createBrowserClient(supabaseUrl, supabaseKey).schema("eschool");
 }
