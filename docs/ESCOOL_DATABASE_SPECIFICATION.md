@@ -899,3 +899,10 @@ The three E-School schema-boundary versions already recorded in the shared Supab
 - 20261207101337 — eschool_server_schema_access
 
 These are reconstructed, idempotent definitions aligned to the verified live state (schema exists; browser roles have no schema/object access; service_role has USAGE but not CREATE). They are not represented as byte-for-byte recovery of the original migration SQL. They are committed to the feature branch so local migration history can be reconciled with the remote history. The later rate-limit migration remains unapplied.
+
+
+## 42. Legacy migration isolation
+
+The two pre-existing 2026-08 SQL files were targeting the old public-schema E-School foundation. One assumes public audit tables/functions and Auth triggers already exist; the other adds indexes conditionally to public tables. Neither version is present in the current shared Supabase migration history, and neither is a valid fresh-install E-School baseline for the current eschool namespace.
+
+They have been preserved verbatim under supabase/legacy-migrations/ and removed from the active supabase/migrations chain. This prevents a clean migration replay from attempting obsolete public-schema changes before the new baseline exists. They remain historical reference material only and have not been applied or executed against the shared DVL project.
