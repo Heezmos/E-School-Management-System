@@ -355,3 +355,18 @@ A source inconsistency was found and addressed in the consolidated draft PR: the
 ### Verification tooling gap
 
 The inspected repository has no package lockfile, no CI workflow under .github/workflows, and package.json currently defines only dev, build and start scripts. This means there is no reproducible dependency install or automated build/test gate in the current repository. Before production release, pin dependencies and commit the appropriate lockfile, add a type-check command and CI workflow, and implement automated database/RLS integration tests. Do not interpret source review or a successful Vercel deployment as proof of tenant isolation.
+
+
+## 17. Privileged onboarding hardening
+
+The consolidated release-preparation branch now also corrects the administrator invitation route:
+
+- It loads all active memberships instead of selecting an arbitrary role with `limit(1)`.
+- School administrators are denied if their active school scope is ambiguous; they cannot choose a different school through request JSON.
+- Super-admin access is resolved from the authenticated membership table, not caller-supplied metadata, and the selected school is checked for active status.
+- Malformed JSON is handled as a client error.
+- Profile, role, teacher/guardian/student and audit writes are all checked. Previously the profile-upsert and audit-insert errors were ignored.
+- If any database write fails after Auth user creation, the route attempts to delete the newly created Auth user. If compensation fails, it returns a support-reconciliation error instead of silently claiming success.
+- Date and enum-like input values are normalized from untrusted request data.
+
+This is a compensating workflow, not a fully atomic transaction: Auth Admin API calls cannot participate in a Postgres transaction. The longer-term preferred design is a carefully permissioned onboarding RPC plus a controlled Auth provisioning workflow or durable onboarding state machine. The current code must be integration-tested against the completed schema before it is released.
