@@ -105,7 +105,7 @@ export async function POST(request: Request) {
   if (auditError) {
     const remove = await admin.from("student_enrollments").delete().eq("id", created.id).eq("school_id", ctx.schoolId);
     const restore = existing
-      ? await admin.from("student_enrollments").update({ enrollment_status: "active", completed_at: null }).eq("id", existing.id).eq("school_id", ctx.schoolId)
+      ? await admin.from("student_enrollments").update({ enrollment_status: existing.enrollment_status, promotion_status: existing.promotion_status, completed_at: existing.completed_at, updated_at: existing.updated_at }).eq("id", existing.id).eq("school_id", ctx.schoolId)
       : { error: null };
     if (remove.error || restore.error) {
       return NextResponse.json({ error: "Enrollment audit failed and automatic rollback was incomplete. Reconciliation is required." }, { status: 500 });
