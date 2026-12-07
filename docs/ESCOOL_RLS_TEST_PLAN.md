@@ -359,3 +359,11 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Confirm the privileged admin client cannot be imported into any client component or browser bundle and the service-role secret is absent from all NEXT_PUBLIC variables.
 - Verify the browser publishable client performs Auth operations only and receives no direct eschool table access while anon/authenticated schema USAGE remains revoked.
 - Verify the public homepage routes signed-in users through the canonical role resolver, including super-admin priority, multi-school guard and forced-password-change redirect; it must not choose an arbitrary membership with limit(1).
+
+## 25. Teacher score and assessment workflow rollback
+
+- Submit a score batch that updates both existing and new student scores; force the audit insert to fail and verify the exact previous batch is restored, including removal of newly inserted score rows.
+- Force score-batch cleanup or restoration to fail; verify the API returns an explicit reconciliation error and never reports success.
+- Race two score submissions for the same assessment/student; unique keys and transaction-backed writes must prevent lost updates.
+- Force assessment approve/return/publish audit writes to fail; verify prior status, approved_at, approved_by and published_at values are restored.
+- Race assessment status transitions; only one conditional state transition may succeed.
