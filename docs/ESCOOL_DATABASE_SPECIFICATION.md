@@ -828,3 +828,38 @@ Before production release:
 - Replace CI `npm install` with `npm ci`.
 - Pin dependency versions and review the resolved dependency tree for security advisories.
 - Add automated tests for the database-backed functions and route-level tenant isolation; the current RLS test plan is a required test specification, not evidence that tests have already run.
+
+## 36. Consolidated current-state reconciliation (7 December 2026)
+
+This section supersedes earlier route-audit observations where subsequent sections/commits corrected the application code.
+
+### Completed in the current draft branch
+- The invitation route now checks required profile, membership, role-specific and audit writes and attempts dependency-ordered compensation if Auth provisioning is followed by a database failure.
+- Timetable and calendar routes now validate school/year/term/class references and date/time inputs before writes; create/delete operations check audit writes and attempt rollback/restoration.
+- Announcement publishing now checks recipient resolution, notification insertion and audit insertion, with compensating cleanup.
+- Student creation, student enrolment, guardian links, teacher assignments, teacher remarks, attendance, teacher scores, teacher assessments, report-card transitions, school setup, academic structure, school support, platform schools, school applications, subscription plans/payments/status, platform users and platform settings now have additional input validation, explicit database error handling, audit checks and/or conditional state transitions.
+- Teacher assignment and school-administrator membership removal now preserve rows as inactive rather than hard-deleting historical membership/assignment records.
+- First-login password changes now enforce the 12-character minimum, preserve Auth metadata and clear the must_change_password workflow flag. Password recovery security events are accepted only for authenticated users.
+- The API code now uses a database-backed rate-limit RPC for public failed-login and school-application requests. The migration and RPC are committed but not active in the shared database.
+
+### Verified release state
+- Canonical backend PR: #6, branch fix/eschool-backend-contract-alignment, still draft.
+- Latest tested head at this checkpoint: 83d6d09d73bcab643be6d6bee11f51bff71a9351; GitHub Actions verify completed successfully, including TypeScript type-check and Next.js production build.
+- The CI workflow is a build/typecheck gate only; no automated database integration or RLS tests currently run.
+- The current shared DVL Projects database still has zero tables and zero routines in eschool. No application baseline or rate-limit migration has been applied. Existing DVL schemas/data were not modified.
+- service_role has eschool schema USAGE; anon and authenticated do not. The Data API exposed-schema configuration has not been changed.
+- The rate-limit RPC requires eschool to be exposed to PostgREST for server-side service-role RPC calls. That exposure must be coordinated with reviewed grants and RLS; do not enable broad browser access as a shortcut.
+- The historical E-School database remains inaccessible to the connected Supabase identity; the 38-table model is still a reconstruction from repository source.
+- Vercel documents that it overwrites x-forwarded-for with the public client IP for direct Vercel traffic. This supports the limiter on direct Vercel requests; a later external reverse proxy would require a new trusted-proxy review.
+- The repository still has no package lockfile. CI uses npm install; a lockfile must be generated in the canonical repository environment and CI changed to npm ci before production.
+
+### Still blocking production
+1. Complete the exact 38-table DDL: columns/types/defaults, enums/check constraints, indexes, triggers, composite same-school foreign keys, storage and realtime requirements.
+2. Recover or deliberately redesign refresh_assessment_reminders(); do not invent a stub.
+3. Build transaction-backed database functions for result generation, announcement publication, attendance session+records, enrolment promotion/capacity, primary guardian changes, school application approval, subscription replacement/payment audit, support replies and platform settings/audit.
+4. Apply reviewed grants and RLS to every exposed table; test positive and negative access with synthetic users from multiple schools and each role.
+5. Replay the complete migration series against an isolated empty database, run SQL/advisor checks, and only then apply it to the shared project.
+6. Add executable integration tests, lock dependencies and use npm ci.
+7. Verify the preview and production environment variables, schema exposure and server-only service-role secret before deployment.
+
+No production release, PR merge or database migration is authorized by this status note.
