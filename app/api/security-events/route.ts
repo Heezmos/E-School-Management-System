@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const runtime = "nodejs";
 
 const PUBLIC_ACTIONS = new Set(["login_failed"]);
-const AUTH_ACTIONS = new Set(["login_success", "logout", "password_changed"]);
+const AUTH_ACTIONS = new Set(["login_success", "logout", "password_changed", "password_recovered"]);
 const MAX_BODY_BYTES = 2048;
 
 export async function POST(request: Request) {
