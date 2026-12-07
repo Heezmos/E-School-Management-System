@@ -351,3 +351,10 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Verify browser anon and authenticated roles still have no eschool schema USAGE or table privileges.
 - Verify a school role lookup database error fails closed and never falls back to request-supplied role/school values.
 - Verify the privileged Supabase admin client cannot be imported into any client component or browser bundle.
+## 24. Server-side data access and tenant filters
+
+- Verify all server-rendered dashboards use the server-only admin client and are inaccessible without the appropriate getPrimaryRole check.
+- For each school-admin, teacher, parent and student page/API, change the authenticated actor's school/user IDs and attempt cross-school/cross-user reads; verify explicit query filters prevent disclosure.
+- Verify platform-wide page queries are reachable only by a verified super_admin.
+- Confirm the privileged admin client cannot be imported into any client component or browser bundle and the service-role secret is absent from all NEXT_PUBLIC variables.
+- Verify the browser publishable client performs Auth operations only and receives no direct eschool table access while anon/authenticated schema USAGE remains revoked.
