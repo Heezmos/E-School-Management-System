@@ -99,7 +99,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "An application for this school and contact email was already submitted recently." }, { status: 409 });
   }
 
-  const { error: insertError } = await admin.from("school_applications").insert({
+  const applicationPayload = {
     school_name,
     school_code: school_code || null,
     contact_name,
@@ -110,10 +110,31 @@ export async function POST(request: Request) {
     country,
     notes: notes || null,
     status: "pending"
-  });
+  };
+  const { data: created, error: insertError } = await admin.from("school_applications")
+    .insert(applicationPayload)
+    .select("id")
+    .single();
 
-  if (insertError) {
+  if (insertError || !created) {
     return NextResponse.json({ error: "We could not submit your application. Please try again." }, { status: 400 });
+  }
+
+  const { error: auditError } = await admin.from("audit_logs").insert({
+    user_id: null,
+    action: "public_school_application_submitted",
+    entity_type: "school_application",
+    entity_id: created.id,
+    new_values: { school_name, contact_email, country },
+    reason: "Public school application submitted through E-School website"
+  });
+  if (auditError) {
+    const rollback = await admin.from("school_applications").delete().eq("id", created.id);
+    return NextResponse.json({
+      error: rollback.error
+        ? "Application audit failed and rollback requires reconciliation."
+        : "Application was removed because audit logging failed."
+    }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });
