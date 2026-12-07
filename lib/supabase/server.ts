@@ -20,6 +20,7 @@ export async function createClient() {
     supabaseUrl,
     supabaseKey,
     {
+      db: { schema: "eschool" },
       cookies: {
         getAll() {
           return cookieStore.getAll();
