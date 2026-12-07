@@ -168,3 +168,17 @@ Expected: reject before writing; database composite foreign keys and check const
 - Disabled membership cannot use service-role routes even if the teacher row remains active.
 
 Expected: role/membership authorization remains authoritative; the two teacher status fields have distinct documented meanings.
+
+
+## 10. Announcement delivery and security-event tests
+
+- A teacher can publish only to a class with an active teacher assignment.
+- A teacher class announcement targeting students and parents creates notifications only for active enrolled students and linked guardians; it does not notify unrelated teachers or administrators.
+- A school-admin announcement with a role audience notifies only users with those active roles in that school.
+- A class announcement with a selected role audience notifies only the matching class-linked role holders.
+- Recipient-resolution query failure does not publish an announcement with a silently incomplete recipient list.
+- Notification insert or audit insert failure does not return a successful publish response; rollback/transaction status is verified.
+- A user cannot read or update another user's notification by substituting notification IDs.
+- An anonymous caller cannot flood `login_failed` security events beyond configured rate limits or submit unbounded email/user-agent payloads.
+
+Expected: recipient sets are correct, tenant boundaries hold, notification failures fail closed, and public security telemetry is rate-limited.
