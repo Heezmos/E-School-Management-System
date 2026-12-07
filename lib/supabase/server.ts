@@ -16,7 +16,7 @@ export async function createClient() {
     throw new Error("Missing Supabase environment variables.");
   }
 
-  return createServerClient(
+  const client = createServerClient(
     supabaseUrl,
     supabaseKey,
     {
@@ -36,4 +36,7 @@ export async function createClient() {
       }
     }
   );
+
+  // Keep all E-School application queries inside its isolated database schema.
+  return client.schema("eschool");
 }
