@@ -840,7 +840,7 @@ This section supersedes earlier route-audit observations where subsequent sectio
 - Student creation, student enrolment, guardian links, teacher assignments, teacher remarks, attendance, teacher scores, teacher assessments, report-card transitions, school setup, academic structure, school support, platform schools, school applications, subscription plans/payments/status, platform users and platform settings now have additional input validation, explicit database error handling, audit checks and/or conditional state transitions.
 - Teacher assignment and school-administrator membership removal now preserve rows as inactive rather than hard-deleting historical membership/assignment records.
 - First-login password changes now enforce the 12-character minimum, preserve Auth metadata and clear the must_change_password workflow flag. Password recovery security events are accepted only for authenticated users.
-- The API code uses a database-backed rate-limit RPC for public failed-login security-event submissions only. School application creation is Super Admin-authenticated and does not use this limiter. The migration and RPC are committed but not active in the shared database.
+- The API code uses a database-backed rate-limit RPC for public failed-login security-event submissions and the public school application endpoint (three applications per source IP per hour). The separate Super Admin application-management endpoint is authenticated and does not use this public limiter. The migration and RPC are committed but not active in the shared database.
 
 ### Verified release state
 - Canonical backend PR: #6, branch fix/eschool-backend-contract-alignment, still draft.
