@@ -87,7 +87,7 @@ export async function POST(request: Request) {
   const activeStatuses = ["trial", "active", "past_due", "suspended"];
   const { data: previous, error: previousError } = await admin
     .from("school_subscriptions")
-    .select("id,status")
+    .select("id,status,updated_at")
     .eq("school_id", schoolId)
     .in("status", activeStatuses);
 
@@ -130,7 +130,7 @@ export async function POST(request: Request) {
     for (const row of previous || []) {
       const restore = await admin
         .from("school_subscriptions")
-        .update({ status: row.status, updated_at: new Date().toISOString() })
+        .update({ status: row.status, updated_at: row.updated_at })
         .eq("id", row.id);
       if (restore.error) {
         rollbackError = restore.error.message;
@@ -205,7 +205,7 @@ export async function PATCH(request: Request) {
   const admin = createAdminClient();
   const { data: current, error: lookupError } = await admin
     .from("school_subscriptions")
-    .select("school_id,status,ends_at")
+    .select("school_id,status,ends_at,updated_at")
     .eq("id", id)
     .maybeSingle();
 
@@ -244,7 +244,7 @@ export async function PATCH(request: Request) {
 
   if (auditError) {
     const restore = await admin.from("school_subscriptions")
-      .update({ status: current.status, updated_at: new Date().toISOString() })
+      .update({ status: current.status, updated_at: current.updated_at })
       .eq("id", id)
       .eq("status", status);
     return NextResponse.json({
