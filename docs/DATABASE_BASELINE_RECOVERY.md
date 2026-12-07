@@ -137,8 +137,9 @@ and indirect dependencies may add further objects.
 - Original Supabase project access from the current connection: unavailable.
 - Original database baseline migration in this repository: missing.
 - Live schema and migration history: not verified.
-- New database project or migrations applied: none.
-- Production data changed: none.
+- New application backend applied additively to `eschool`; no existing venture tables were altered.
+- E-School application migrations recorded in the connected DVL Projects database; the source repository is being brought into migration-file parity.
+- Production data changed: no existing school or venture records were overwritten.
 
 
 ## Expanded application query inventory (7 December 2026)
@@ -181,11 +182,7 @@ The replacement backend is being prepared inside the existing DVL Projects
 Supabase project under a dedicated `eschool` namespace. Existing EziGo,
 Ecofarms and DVL Connect schemas/tables are not to be moved or modified.
 
-The namespace has been created with no E-School tables yet. Its API exposure
-and grants remain intentionally closed pending the reviewed baseline and RLS
-policies. A schema name alone is not a security boundary: the eventual design
-must combine explicit grants, RLS on every exposed table, tenant-scoped
-authorization, and server-only use of service-role credentials.
+The namespace now contains the initial E-School schema, compatibility objects and role-based RLS policies. The schema is exposed to PostgREST for application access only after grants and table policies were installed. Server, browser and admin Supabase clients now explicitly target `eschool`. This is an initial integration foundation, not a production acceptance test: remaining role-specific pages, service-role routes, tenant integrity constraints and end-to-end workflows still require validation.
 
 EduBridge is planned as a future module within E-School, not a separate
 venture or an independently provisioned database.
@@ -225,15 +222,14 @@ original production schema has been recovered.
 
 ## Latest live database verification
 
-Read-only checks against the connected `DVL Projects` Supabase project
+Checks against the connected `DVL Projects` Supabase project
 (`dadjxxjqqprzlroltpra`) confirm:
 
-- `eschool` schema exists and contains zero tables.
-- `service_role` has schema USAGE but cannot create objects; `anon` and
-  `authenticated` have no schema USAGE.
-- None of the 38 E-School table names currently exists in `public`.
-- Existing DVL Connect, EziGo and Ecofarms objects are present and untouched.
-- No E-School application migration has been deployed to this project.
+- `eschool` contains the initial schools, roles, academic, student, teacher, guardian, attendance, assessment, fee, subscription, communication and audit tables.
+- `authenticated` and `service_role` have schema USAGE; the E-School schema is included in the PostgREST schema configuration.
+- Row-level security is enabled on all current E-School tables, with explicit policies for school membership and role-based operations.
+- Compatibility objects were added for the current app's profiles, school codes, academic-period date fields, teacher assignments, student enrollments, assessment categories, scores and subscription lookups.
+- Existing DVL Connect, EziGo and Ecofarms tables remain in their original schemas and were not changed by the E-School migrations.
 
 The Supabase security checks also surfaced existing SECURITY DEFINER function
 warnings in DVL Connect and other public DVL venture functions, plus a warning
@@ -242,6 +238,4 @@ not E-School schema objects. They have not been modified in this work because
 changing them could affect existing ventures and requires a separate scoped
 review.
 
-**Current boundary:** schema and application specification are recorded; the
-E-School database remains empty and inaccessible to browser roles pending
-baseline construction, review and tests. No production data was changed.
+**Current boundary:** the isolated E-School backend and application client routing are implemented. The code is committed to `main`, but the repository has no linked Vercel project available through the connected Vercel team, and the required deployment environment variables have not been verified. Therefore no successful build or production deployment is being claimed. Continue with source-to-schema reconciliation, role-specific API fixes and deployment setup before launch.
