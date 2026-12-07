@@ -810,3 +810,10 @@ These endpoints still require database uniqueness constraints for school code/sl
 ## 33. School support workflow
 
 School support ticket creation and school-admin replies now validate bounded inputs, verify ticket ownership through the authenticated school context, check read/write failures, record audit events and compensate for failed audit writes. Ticket identifiers use random UUID-derived suffixes rather than a short Math.random token. Category and priority remain bounded strings to preserve configured values until the canonical enum/catalogue is verified.
+
+
+## 34. Forced password-change lifecycle
+
+The shared role resolver redirects users with the workflow-only Auth metadata flag `must_change_password=true` to the password-change page. The password-change UI now requires at least 12 characters, preserves existing user metadata, clears the flag after a successful change, and emits an authenticated `password_changed` or `password_recovered` security event. The security-event endpoint now accepts the recovery event only for an authenticated user. The account password API also clears the flag and enforces the same minimum.
+
+The metadata flag is not an authorization claim and must never be used in RLS or privileged access decisions.
