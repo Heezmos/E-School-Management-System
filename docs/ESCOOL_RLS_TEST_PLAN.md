@@ -218,3 +218,18 @@ Expected: only an explicit valid school/subscription state permits operational a
 - In the deployed Vercel environment, verify `x-forwarded-for` is set by the trusted platform proxy and cannot be spoofed by a caller-supplied header.
 
 Expected: no more than eight unauthenticated failed-login events per source IP in a 15-minute window, with atomic enforcement across serverless instances.
+
+
+## 14. Result generation and report-card lifecycle
+
+- Generate results where one student is missing a score for one assessment; expect rejection before any subject result or report card is written.
+- Generate results where the active grading scale cannot map a calculated percentage; expect rejection before writes.
+- Generate results when any existing report card in the target class/term is already published; expect rejection before subject-result writes.
+- Force an error when reading enrollments, assessments, scores, grading scale, grade bands, or existing report cards; expect a server error and no success response.
+- Force a subject-result insert/update failure; expect a server error and no success response.
+- Force a report-card update/insert, subject-row delete/insert, or audit insert failure; expect a server error with a reconciliation message, never a success response.
+- Race two report-card approve/publish requests from the same initial state; only one conditional status transition should succeed.
+- Force report-card audit insertion to fail after a status transition; expect an explicit error and reconciliation requirement, not success.
+- Attempt to regenerate a published report card; expect HTTP 409 and no mutation.
+
+**Current implementation limitation:** the API checks write errors and preflights incomplete score sets/published cards, but result generation and status/audit writes are not yet one database transaction. Production release remains blocked until those multi-row operations are moved into reviewed transaction-backed database functions and tested for rollback.
