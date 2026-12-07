@@ -720,3 +720,17 @@ These checks still require integration tests using synthetic accounts and inject
 ## 26. Legacy project access verification
 
 A fresh read-only Supabase project-detail request for the historical project reference `ialobcshxbesmncngixx` returned a permission error. This confirms that the connected Supabase identity cannot inspect or recover that project through the current integration. It does not prove that the former project was deleted. The baseline must therefore continue to be treated as a reconstruction from accessible source evidence until an authorized schema dump or backup is supplied.
+
+
+## 27. Public failed-login event protection (7 December 2026)
+
+The unauthenticated `login_failed` security-event endpoint is protected by a database-backed fixed-window limiter. The implementation adds `eschool.security_event_rate_limits` and the SECURITY DEFINER function `eschool.consume_security_event_rate_limit(text,integer,integer)`.
+
+- Default policy: 8 failed-login event writes per source IP per 15-minute window.
+- The server computes an HMAC-SHA256 bucket key using the server-only Supabase service-role secret; raw IP addresses are not persisted in the limiter table.
+- The limiter operation is atomic through a single PostgreSQL upsert, so concurrent serverless requests share the same counter.
+- The limiter table has RLS enabled and no direct grants to API roles. Only `service_role` can execute the narrowly scoped function.
+- Invalid/missing source IP, missing limiter function, or limiter database errors fail closed with a service error; over-limit requests return HTTP 429.
+- Request bodies are capped at 2 KiB. Authenticated event identity is derived from Supabase Auth, not caller-supplied email or user IDs.
+
+The migration is committed to the backend feature branch but has **not** been applied to the shared Supabase project. It depends on the already-created `eschool` schema and must be included in the reviewed baseline/migration replay before endpoint activation. Confirm the deployment proxy's `x-forwarded-for` behavior in the actual Vercel environment and test spoofing/forwarding behavior before production.
