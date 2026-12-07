@@ -419,3 +419,15 @@ The release-preparation branch now contains:
 - Dummy Supabase environment values for build-time validation only; no real credentials are committed.
 
 This is a transitional CI workflow because the repository still has no committed package lockfile. It currently uses `npm install`, not reproducible `npm ci`. The workflow has not yet run on this PR, and no type-check or build result is claimed. Before production release, commit a reviewed lockfile, switch CI to `npm ci`, then require the workflow to pass on the final release commit.
+
+
+## 22. Subscription lifecycle route hardening
+
+The Super Admin subscription endpoint has been corrected in the release-preparation branch:
+
+- It validates the request body, school, active plan, billing dates, status, amount and currency before changing any existing subscription.
+- It checks reads and writes that were previously ignored.
+- It captures the existing active subscription states before replacement. If insertion of the new subscription fails after cancellation, it attempts to restore the previous statuses and reports an explicit reconciliation error if restoration fails.
+- It checks audit-log writes after create and status changes; an audit failure is reported instead of silently returning success.
+
+This is still a compensating workflow, not a single database transaction. The final database baseline should provide a narrowly permissioned transactional RPC that locks the school subscription state, cancels/replaces the current subscription, writes the audit event and commits atomically. Until that RPC and its role tests exist, the endpoint must remain behind the draft release gate.
