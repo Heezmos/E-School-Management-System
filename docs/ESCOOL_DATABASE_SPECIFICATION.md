@@ -692,3 +692,16 @@ The current write payload for `announcement_notifications` contains `announcemen
 
 ### Public security-event route
 The unauthenticated `login_failed` security-event endpoint writes through the service-role client and accepts an email value for attribution. It currently has no application-level rate limit. Before release, constrain payload size and email length, apply rate limiting (edge/WAF or a dedicated private database mechanism), and ensure public events cannot flood the append-only audit log. Authenticated security events must continue to derive identity from the Auth session, never from caller-supplied user IDs or email.
+
+
+## 24. E-School → DVL Management Hub integration alignment
+
+The earlier Management Hub integration PR #2 originally targeted E-School billing tables in `public`. This conflicts with the selected `eschool` schema boundary. The integration branch has now been updated to:
+
+- capture changes from `eschool.school_subscriptions` and `eschool.subscription_payments`;
+- store the event outbox in `eschool.eschool_dvl_event_outbox`;
+- expose only a service-role-executable claim function;
+- revoke outbox table privileges from `PUBLIC`, `anon` and `authenticated`;
+- configure the Edge Function Supabase client to target `eschool`.
+
+PR #2 has been converted to draft. It must not be merged, migrated or deployed until the E-School baseline exists and the event capture/replay tests pass. It exports only platform subscription/payment facts and does not create Management Hub ledger entries.
