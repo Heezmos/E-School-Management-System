@@ -19,7 +19,8 @@ create table if not exists eschool.eschool_dvl_event_outbox (
 );
 create index if not exists eschool_dvl_outbox_pending_idx on eschool.eschool_dvl_event_outbox(created_at) where delivery_status in ('pending','failed');
 alter table eschool.eschool_dvl_event_outbox enable row level security;
-revoke all on eschool.eschool_dvl_event_outbox from anon, authenticated;
+revoke all on eschool.eschool_dvl_event_outbox from public, anon, authenticated;
+grant usage on schema eschool to service_role;
 grant all on eschool.eschool_dvl_event_outbox to service_role;
 
 create or replace function eschool.eschool_queue_dvl_event()
@@ -69,6 +70,7 @@ drop trigger if exists eschool_dvl_payment_event on eschool.subscription_payment
 create trigger eschool_dvl_payment_event after insert or update on eschool.subscription_payments for each row execute function eschool.eschool_queue_dvl_event();
 drop trigger if exists eschool_dvl_subscription_event on eschool.school_subscriptions;
 create trigger eschool_dvl_subscription_event after insert or update on eschool.school_subscriptions for each row execute function eschool.eschool_queue_dvl_event();
+revoke all on function eschool.eschool_queue_dvl_event() from public, anon, authenticated, service_role;
 
 create or replace function eschool.eschool_claim_dvl_events(p_limit integer default 20)
 returns table(id bigint,event_id text,event_type text,occurred_at timestamptz,currency text,payload jsonb,attempts integer)
