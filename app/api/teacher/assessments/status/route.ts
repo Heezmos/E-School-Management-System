@@ -20,7 +20,7 @@ export async function PATCH(request: Request) {
   if (!teacher || teacher.status !== "active") return NextResponse.json({ error: "Active teacher profile not found." }, { status: 404 });
 
   const { data: assessment, error: assessmentError } = await admin.from("assessments")
-    .select("id,status,class_id,academic_year_id,term_id")
+    .select("id,status,class_id,academic_year_id,term_id,submitted_at,approved_at,approved_by,published_at")
     .eq("id", body.assessment_id)
     .eq("school_id", ctx.schoolId)
     .eq("teacher_id", teacher.id)
@@ -70,12 +70,27 @@ export async function PATCH(request: Request) {
     action: "teacher_submit_assessment",
     entity_type: "assessment",
     entity_id: assessment.id,
-    old_values: { status: assessment.status },
+    old_values: { status: assessment.status, submitted_at: assessment.submitted_at, approved_at: assessment.approved_at, approved_by: assessment.approved_by, published_at: assessment.published_at },
     new_values: patch,
     metadata: { students: enrolledCount }
   });
   if (auditError) {
-    return NextResponse.json({ error: "Assessment was submitted, but audit logging failed. Reconciliation is required." }, { status: 500 });
+    const restore = await admin.from("assessments")
+      .update({
+        status: assessment.status,
+        submitted_at: assessment.submitted_at,
+        approved_at: assessment.approved_at,
+        approved_by: assessment.approved_by,
+        published_at: assessment.published_at
+      })
+      .eq("id", assessment.id)
+      .eq("school_id", ctx.schoolId)
+      .eq("status", "submitted");
+    return NextResponse.json({
+      error: restore.error
+        ? "Assessment submission audit failed and the previous state could not be restored. Reconciliation is required."
+        : "Assessment submission was rolled back because audit logging failed."
+    }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });
