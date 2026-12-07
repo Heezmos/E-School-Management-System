@@ -82,7 +82,7 @@ export async function DELETE(req: Request) {
   }
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object" || !body.id) return NextResponse.json({ error: "Calendar event id is required." }, { status: 400 });
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const { data: existing, error: readError } = await supabase.from("school_calendar_events").select("*").eq("id", body.id).eq("school_id", ctx.schoolId).maybeSingle();
   if (readError) return NextResponse.json({ error: "Unable to load calendar event." }, { status: 500 });
   if (!existing) return NextResponse.json({ error: "Calendar event not found." }, { status: 404 });
