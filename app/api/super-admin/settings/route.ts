@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPrimaryRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const allowed: Record<string, string[]> = {
   general: ["platform_name", "support_email", "default_country"],
@@ -86,7 +86,7 @@ export async function PATCH(request: Request) {
   }
   if (!updates.length) return NextResponse.json({ error: "No supported settings were supplied." }, { status: 400 });
 
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const keys = updates.map((item) => item.key);
   const { data: previous, error: readError } = await supabase.from("platform_settings")
     .select("setting_key,value")
