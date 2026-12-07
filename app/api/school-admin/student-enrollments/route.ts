@@ -125,8 +125,10 @@ export async function PATCH(request: Request) {
   const id = String(body.id || "");
   const status = String(body.enrollment_status || "");
   const promotion = body.promotion_status ? String(body.promotion_status) : null;
-  if (!id || !["active", "completed", "withdrawn"].includes(status)) {
-    return NextResponse.json({ error: "Valid enrollment and status are required." }, { status: 400 });
+  if (!id || !["active", "completed", "withdrawn"].includes(status) ||
+      (promotion !== null && promotion !== "promoted") ||
+      (promotion === "promoted" && status !== "completed")) {
+    return NextResponse.json({ error: "Valid enrollment status and promotion outcome are required." }, { status: 400 });
   }
 
   const admin = createAdminClient();
