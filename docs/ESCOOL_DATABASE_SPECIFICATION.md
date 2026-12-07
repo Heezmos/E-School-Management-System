@@ -636,3 +636,21 @@ The teacher, parent, student, Super Admin and analytics loaders add these confir
 - `audit_logs`: Super Admin viewer also requires `created_at` and profile/school relationship joins.
 
 **Remaining caveat:** the exact complete schema still needs the final support and super-admin page reads, the full parent report-card branches, all reusable client-side mutation payloads, and a check of generated types or the original database dump. Do not mark the column matrix complete yet.
+
+
+## 21. Supabase platform change relevant to the release (verified 7 December 2026)
+
+Supabase's 28 April 2026 breaking-change notice states that by 30 October 2026 the default for all projects is that new tables are no longer automatically exposed to the Data API. New tables require explicit grants to become reachable. This reinforces the E-School release requirement: do not rely on implicit grants or assume that adding `eschool` to Exposed Schemas alone enables the app.
+
+The official Supabase custom-schema guide requires:
+1. Add `eschool` to Project Settings → Data API → Exposed schemas.
+2. Grant schema USAGE to the intended API roles.
+3. Grant the minimum object privileges needed on tables, routines and sequences.
+4. Use `db: { schema: "eschool" }` or per-query `.schema("eschool")` in supabase-js.
+
+The official API security guide makes clear that grants determine whether a role can reach an object and RLS determines which rows it can access. These must be designed and deployed together. For this application, do not copy the broad example grants from the general guide: the approved target is no anon access and minimum authenticated/service-role privileges after policy tests.
+
+References:
+- https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically
+- https://supabase.com/docs/guides/api/using-custom-schemas
+- https://supabase.com/docs/guides/api/securing-your-api
