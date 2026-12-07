@@ -929,3 +929,4 @@ Do not run `supabase db push`, `supabase migration repair`, or a full migration 
 ## 46. Auth password-reset audit intent
 
 Platform password reset is an external Supabase Auth mutation and cannot be rolled back to the prior password. The route now writes an immutable reset-request audit event before calling Auth, refuses to attempt the reset if that intent event cannot be recorded, then writes a separate completed/failed outcome event. If the completion event fails, the prior intent event remains as evidence and the API explicitly requires reconciliation rather than implying a fully audited success.
+Teacher assignment creation now removes the newly inserted assignment if its audit insert fails. Assignment status changes and soft deactivation now restore the previous status and updated_at when audit persistence fails; historical assignments remain soft-deactivated on successful removal.
