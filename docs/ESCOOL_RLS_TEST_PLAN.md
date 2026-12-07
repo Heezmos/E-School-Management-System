@@ -275,3 +275,14 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Force support ticket status, priority, reply and audit writes to fail; verify compensating rollback or explicit reconciliation.
 - Submit invalid platform settings values, unknown keys, invalid reminder-day arrays and oversized payloads; expect rejection.
 - Force one settings update in a multi-setting request to fail and verify previous settings are restored; force audit or reminder-refresh failure and verify the documented rollback/reconciliation response.
+
+
+## 17. Student, guardian and academic write paths
+
+- Attempt student creation with another school's membership, invalid dates, oversized names/numbers and duplicate student numbers; expect rejection and no partial row.
+- Create, update and delete guardian links; force each lookup, primary-guardian update, insert/delete and audit write to fail; verify prior primary state is restored or a reconciliation response is returned.
+- Race two primary-guardian assignments for the same student; the final database constraint must prevent more than one primary relationship.
+- Attempt calendar/timetable writes with foreign-school references, mismatched years/terms, invalid dates/times and overlapping entries; expect rejection and database constraints to enforce the invariants.
+- Force calendar/timetable create/delete audit failures; verify rollback/restoration.
+- Attempt teacher remarks for another class/student, wrong term, inactive teacher or inactive assignment; expect rejection.
+- Force teacher remark audit failure; verify the new remark is removed or reconciliation is required.
