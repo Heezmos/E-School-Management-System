@@ -309,7 +309,7 @@ Do not treat this table as the final DDL. It is a field-reference checkpoint to 
 
 The school-admin analytics page, teacher portal analytics and parent progress-analytics page read the global platform_settings keys pass_mark and attendance_risk_threshold. The RLS design must therefore provide narrowly scoped, read-only access to these two non-secret settings for authenticated school administrators, teachers and parents, while keeping all platform-setting writes restricted to super-admin operations. Do not grant broad platform_settings access to every authenticated user merely to satisfy these two reads; preferably expose a restricted view or a narrowly scoped read function.
 
-The parent portal's guardian lookup has been corrected in consolidated draft PR #6 to select only the guardian ID actually used by the page. This avoids an unnecessary dependency on duplicate guardian identity/contact columns when the application stores canonical identity details in profiles.
+The parent portal's guardian lookup has been corrected in consolidated draft PR #6 to load the guardian ID plus the linked profile's canonical name, email, phone and active status. It no longer assumes duplicate identity/contact/status columns exist on the guardians table.
 
 Consolidated draft PR #6 corrects the student score upsert conflict target to include school_id, matching the composite uniqueness rule proposed by the existing integrity migration. The eschool baseline must implement the same unique key and the route must be integration-tested before release.
 
@@ -438,3 +438,16 @@ This is still a compensating workflow, not a single database transaction. The fi
 The public application route now rejects malformed JSON, caps the request body, validates field lengths and email format, and checks errors when reading the application-enabled setting and duplicate-submission query. This prevents infrastructure/database read failures from being mistaken for an open application window or a clean duplicate check.
 
 The current duplicate check is still a read-then-insert sequence and is vulnerable to simultaneous duplicate submissions. It is not a rate limiter. The completed baseline must add a database-atomic submission operation (transaction/RPC with an advisory lock or idempotency key) and a bounded rate-limit mechanism. If request fingerprints are stored, persist only a privacy-preserving hash with a short retention period, not raw IP addresses. The public route must not be considered abuse-resistant until those controls and concurrency tests are in place.
+
+
+## 24. First CI findings and corrective pass
+
+The first GitHub Actions type-check exposed pre-existing compile errors and one introduced contract mismatch. The following corrections are now included in this branch:
+
+- Parent profile display now reads identity/contact fields through `guardians -> profiles`, rather than selecting non-existent guardian identity columns or dropping fields still used by the UI.
+- Report-card creation selects both `id` and `status`, matching the inferred result type used by the generation flow.
+- Student portal pages normalize nested PostgREST relationship values that TypeScript currently infers as arrays.
+- School setup form payload typing now permits its boolean `is_current` value.
+- Supabase middleware cookie updates now have an explicit cookie type.
+
+The original CI run failed at the TypeScript step and therefore did not execute the build. A new workflow run is required against the corrective commit; no passing result is claimed until GitHub reports it.
