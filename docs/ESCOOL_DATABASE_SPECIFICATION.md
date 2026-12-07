@@ -916,3 +916,5 @@ These remain compensating multi-statement operations. A transaction-backed RPC i
 
 Teacher assessment submission now restores the prior status and submission/approval/publication timestamps if the required audit insert fails. School profile updates similarly restore the exact prior email, phone, address, city and country values when audit persistence fails.
 Public school application submissions are now recorded in the audit ledger after insert. If audit persistence fails, the new application is deleted; incomplete cleanup is surfaced as a reconciliation error. Public submissions remain rate-limited by the database-backed HMAC bucket.
+
+The CI workflow now runs scripts/verify-migration-chain.mjs before type-check/build. It asserts that the three remote schema-boundary versions and rate-limit migration are present in order, version prefixes are unique, and the archived legacy public-schema migrations have not been reintroduced into the active chain.
