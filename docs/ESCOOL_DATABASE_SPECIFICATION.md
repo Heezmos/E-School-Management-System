@@ -370,3 +370,29 @@ The consolidated release-preparation branch now also corrects the administrator 
 - Date and enum-like input values are normalized from untrusted request data.
 
 This is a compensating workflow, not a fully atomic transaction: Auth Admin API calls cannot participate in a Postgres transaction. The longer-term preferred design is a carefully permissioned onboarding RPC plus a controlled Auth provisioning workflow or durable onboarding state machine. The current code must be integration-tested against the completed schema before it is released.
+
+
+## 18. Legacy migration review — not safe to replay as the new baseline
+
+The two SQL files currently committed under `supabase/migrations/` were read in full. They are post-foundation hardening migrations, not a fresh-install schema:
+
+- `20260827_strengthen_immutable_audit_ledger.sql` creates `public.audit_ledger`, assumes `public.audit_logs` and several existing audit columns, attaches triggers to Supabase-managed `auth.users` and `auth.audit_log_entries`, and creates database-wide event triggers protecting objects in `public`. It also defines multiple SECURITY DEFINER functions and grants that require a separate privilege review.
+- `20260828_access_integrity_constraints.sql` conditionally creates indexes on tables in `public` and assumes the underlying E-School tables and columns already exist.
+
+Neither file creates the missing 38-table application foundation. Neither file is safe to apply verbatim to the new `eschool` namespace. In particular, moving the audit trigger logic into the shared DVL database without reviewing the global event triggers and Auth-table triggers would create cross-project operational risk.
+
+The connected `DVL Projects` migration history does not contain these two legacy migration versions. Their presence in GitHub is not proof that they were applied to the inaccessible former E-School project. Do not infer historical production state from these files.
+
+### Required migration structure for reconstruction
+
+The new migration series should be authored independently and split into reviewable stages:
+
+1. Schema-local types, core school tenancy, profiles and memberships.
+2. Academic structure, student/guardian/teacher records and composite same-school FKs.
+3. Assessment, scoring, grading, report-card and attendance records.
+4. Announcements, notification inbox, support and billing records.
+5. Private authorization helpers, append-only audit design and transactional RPCs.
+6. RLS, grants, indexes, triggers and narrowly scoped function permissions.
+7. Test fixtures and automated negative/positive authorization checks.
+
+Do not create any of these migrations from assumptions alone. Each stage must be reconciled against the full source contract, then replayed against an isolated empty test database before applying to the shared project.
