@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   }
 
   const { data: existing, error: existingError } = await admin.from("student_enrollments")
-    .select("id,class_id,enrollment_status")
+    .select("id,class_id,enrollment_status,promotion_status,completed_at,updated_at")
     .eq("school_id", ctx.schoolId)
     .eq("student_id", studentId)
     .eq("academic_year_id", yearId)
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
   if (createError || !created) {
     if (existing) {
       const restore = await admin.from("student_enrollments")
-        .update({ enrollment_status: "active", completed_at: null })
+        .update({ enrollment_status: existing.enrollment_status, promotion_status: existing.promotion_status, completed_at: existing.completed_at, updated_at: existing.updated_at })
         .eq("id", existing.id)
         .eq("school_id", ctx.schoolId);
       if (restore.error) return NextResponse.json({ error: "Enrollment failed and the previous enrollment could not be restored. Reconciliation is required." }, { status: 500 });
