@@ -98,7 +98,7 @@ export async function PATCH(request: Request) {
       reason: "Super Admin rejected school application"
     });
     if (auditError) {
-      const restore = await admin.from("school_applications").update({ status: "pending", reviewed_by: null, reviewed_at: null, updated_at: new Date().toISOString() })
+      const restore = await admin.from("school_applications").update({ status: application.status, reviewed_by: application.reviewed_by, reviewed_at: application.reviewed_at, updated_at: application.updated_at })
         .eq("id", application.id).eq("status", "rejected");
       return NextResponse.json({ error: restore.error ? "Application rejection audit failed and restoration requires reconciliation." : "Application was restored to pending because audit logging failed." }, { status: 500 });
     }
