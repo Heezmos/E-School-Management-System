@@ -299,3 +299,12 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Change administrator email/name/password and verify unrelated Auth metadata is preserved.
 - Deactivate an administrator assignment and verify the membership row remains for historical traceability, the Auth identity remains, and the user loses school-admin access.
 - Force role/Auth/audit updates to fail; verify role restoration where possible and explicit reconciliation where Auth changes cannot be safely reversed.
+
+
+## 19. School support workflow
+
+- Attempt to read/reply to another school's support ticket; expect no cross-school access.
+- Submit empty/oversized subject, description or reply; expect rejection.
+- Force ticket creation, message insertion, ticket status update and audit writes to fail; verify rollback or explicit reconciliation.
+- Race school reply and platform status updates; conditional state checks must detect stale status.
+- Confirm ticket identifiers remain unique under concurrent creation.
