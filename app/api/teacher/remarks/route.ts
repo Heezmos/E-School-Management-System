@@ -12,7 +12,7 @@ export async function POST(request: Request) {
 
   const remark = String(body.remark || "").trim();
   const studentId = String(body.student_id || "");
-  if (!studentId || !body.assignment_id || !body.term_id && !remark || !remark || remark.length > 5000) {
+  if (!studentId || !body.assignment_id || !remark || remark.length > 5000) {
     return NextResponse.json({ error: "Student, term and a remark of 1–5,000 characters are required." }, { status: 400 });
   }
 
@@ -58,10 +58,8 @@ export async function POST(request: Request) {
   if (enrollmentError) return NextResponse.json({ error: "Unable to verify student enrolment." }, { status: 500 });
   if (!enrollment) return NextResponse.json({ error: "Student is not enrolled in this assigned class." }, { status: 403 });
 
-  const remarkType = String(body.remark_type || "development");
-  if (!["development", "behaviour", "academic", "general"].includes(remarkType)) {
-    return NextResponse.json({ error: "Invalid remark type." }, { status: 400 });
-  }
+  const remarkType = String(body.remark_type || "development").trim();
+  if (!remarkType || remarkType.length > 60) return NextResponse.json({ error: "Invalid remark type." }, { status: 400 });
   const visibility = body.visibility === "school_only" ? "school_only" : "parent_student";
   const payload = {
     school_id: ctx.schoolId,
