@@ -178,3 +178,32 @@ Read-only checks against `DVL Projects` (`dadjxxjqqprzlroltpra`) confirm:
 - No E-School application migration has been deployed to this project.
 
 **Conclusion:** the schema boundary is safely prepared, but a reliable E-School backend requires a recovered or fully reconstructed column-level schema and a coordinated app refactor. This document is the specification checkpoint for that work; it is not a completion claim.
+
+
+## 11. Shared Supabase project checks (read-only, 7 December 2026)
+
+The connected project list contains four projects; the former configured E-School
+reference `ialobcshxbesmncngixx` is not among them. No inactive project was
+reactivated and no billing or project settings were changed.
+
+The migration history for `DVL Projects` includes exactly these E-School
+namespace-preparation migrations:
+- `20261206203207_eschool_schema_boundary`
+- `20261207085537_eschool_server_access_boundary`
+- `20261207101337_eschool_server_schema_access`
+
+The remaining migration history belongs to other DVL systems. No E-School
+application table migration is recorded.
+
+Supabase health checks reported no health findings. Shared-project security
+checks did report existing SECURITY DEFINER execute-permission findings in
+DVL Connect and public EziGo/Farmers Connect functions, plus disabled leaked
+password protection. Performance checks reported a duplicate EziGo tours
+index and multiple permissive policies in DVL Connect and EziGo. These
+findings do not belong to the new empty `eschool` namespace. They were not
+changed as part of E-School work to avoid unintended effects on other DVL
+ventures; each requires an owner-scoped review and regression test.
+
+The E-School build must not weaken or override those unrelated project
+controls. Its own tables, policies and functions must be independently
+audited after the baseline is deployed.
