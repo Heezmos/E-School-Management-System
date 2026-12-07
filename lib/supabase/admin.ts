@@ -10,6 +10,7 @@ export function createAdminClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     serviceKey,
     {
+      db: { schema: "eschool" },
       auth: {
         autoRefreshToken: false,
         persistSession: false
