@@ -182,3 +182,13 @@ Expected: role/membership authorization remains authoritative; the two teacher s
 - An anonymous caller cannot flood `login_failed` security events beyond configured rate limits or submit unbounded email/user-agent payloads.
 
 Expected: recipient sets are correct, tenant boundaries hold, notification failures fail closed, and public security telemetry is rate-limited.
+
+
+## 11. Platform super-admin role resolution
+
+- A platform super-admin with no school membership can access platform pages.
+- A platform super-admin with one or more school memberships still resolves to the platform super-admin role and is not blocked by the school-user multi-school selection guard.
+- A non-super-admin user with active memberships in more than one school remains blocked until the school-selection workflow exists.
+- A user cannot obtain platform super-admin status through user metadata or request-body role fields.
+
+Expected: platform-level authority is sourced only from the trusted active role record; school membership ambiguity applies only to non-platform users.
