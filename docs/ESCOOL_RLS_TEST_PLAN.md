@@ -37,7 +37,7 @@ This matrix is the target product contract inferred from the portal workflows. E
 
 | Data domain | Super admin | School admin | Teacher | Parent | Student |
 |---|---|---|---|---|---|
-| Platform settings | Manage | Read only if explicitly needed | No | No | No |
+| Platform settings | Manage | Read only for approved analytics keys | Read pass-mark and attendance thresholds only | Read pass-mark and attendance thresholds only | No |
 | School profile / lifecycle | Manage | Manage own school settings only | No | No | No |
 | School memberships | Manage | Manage own school roles within assignable-role limits | No | No | No |
 | Academic years / terms / levels | Manage | Manage own school | Read own school | Read relevant school calendar | Read relevant school calendar |
