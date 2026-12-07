@@ -367,3 +367,8 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Race two score submissions for the same assessment/student; unique keys and transaction-backed writes must prevent lost updates.
 - Force assessment approve/return/publish audit writes to fail; verify prior status, approved_at, approved_by and published_at values are restored.
 - Race assessment status transitions; only one conditional state transition may succeed.
+## 26. Teacher assessment submission and school profile
+
+- Force the teacher assessment submission audit insert to fail; verify the prior status and submitted/approved/published timestamps are restored.
+- Force the school profile update audit insert to fail; verify email, phone, address, city and country return to their exact previous values.
+- Force each restoration operation to fail; verify explicit reconciliation errors and no false success response.
