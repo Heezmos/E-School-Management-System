@@ -358,3 +358,4 @@ Expected: no more than eight unauthenticated failed-login events per source IP i
 - Verify platform-wide page queries are reachable only by a verified super_admin.
 - Confirm the privileged admin client cannot be imported into any client component or browser bundle and the service-role secret is absent from all NEXT_PUBLIC variables.
 - Verify the browser publishable client performs Auth operations only and receives no direct eschool table access while anon/authenticated schema USAGE remains revoked.
+- Verify the public homepage routes signed-in users through the canonical role resolver, including super-admin priority, multi-school guard and forced-password-change redirect; it must not choose an arbitrary membership with limit(1).
