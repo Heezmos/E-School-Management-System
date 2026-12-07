@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type AppRole =
   | "super_admin"
@@ -28,7 +29,11 @@ export async function getPrimaryRole() {
 
   if (user.user_metadata?.must_change_password === true) redirect("/change-password");
 
-  const { data: roles, error } = await supabase
+  // Resolve memberships on the server with the privileged client after
+  // verifying the Auth user. This keeps role lookup server-only and allows
+  // browser roles to have no direct schema/table access.
+  const admin = createAdminClient();
+  const { data: roles, error } = await admin
     .from("user_school_roles")
     .select("role, school_id, created_at, schools(name)")
     .eq("user_id", user.id)
