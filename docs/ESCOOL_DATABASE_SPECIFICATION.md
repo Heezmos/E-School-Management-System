@@ -307,7 +307,7 @@ Do not treat this table as the final DDL. It is a field-reference checkpoint to 
 
 ## 14. Additional portal/RLS contract findings
 
-The school-admin analytics page and parent progress-analytics page both read the global platform_settings keys pass_mark and attendance_risk_threshold. The RLS design must therefore provide narrowly scoped, read-only access to these two non-secret settings for authenticated school administrators and parents, while keeping all platform-setting writes restricted to super-admin operations. Do not grant broad platform_settings access to every authenticated user merely to satisfy these two reads; preferably expose a restricted view or a narrowly scoped read function.
+The school-admin analytics page, teacher portal analytics and parent progress-analytics page read the global platform_settings keys pass_mark and attendance_risk_threshold. The RLS design must therefore provide narrowly scoped, read-only access to these two non-secret settings for authenticated school administrators, teachers and parents, while keeping all platform-setting writes restricted to super-admin operations. Do not grant broad platform_settings access to every authenticated user merely to satisfy these two reads; preferably expose a restricted view or a narrowly scoped read function.
 
 The parent portal's guardian lookup has been corrected in consolidated draft PR #6 to select only the guardian ID actually used by the page. This avoids an unnecessary dependency on duplicate guardian identity/contact columns when the application stores canonical identity details in profiles.
 
