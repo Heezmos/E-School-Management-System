@@ -872,3 +872,10 @@ No production release, PR merge or database migration is authorized by this stat
 A fresh Supabase advisor scan of the shared DVL Projects project reported existing findings in the pre-existing `public`, `dvl_connect` and `dvl_connect_private` schemas, including SECURITY DEFINER RPCs executable by browser roles and leaked-password protection disabled at the shared Auth-project level. These findings are not E-School objects and this backend branch does not alter them.
 
 Do not bulk-revoke grants, rewrite shared functions, or change the project-wide Auth password policy as part of E-School migration without an owner-approved cross-venture impact review. Before production, the DVL platform owner should review the exposed functions individually, confirm intended public RPCs and add explicit least-privilege grants. E-School must keep all privileged operations server-only and must not inherit permissive grants from other schemas.
+
+
+## 38. Results generation and report-card status hardening
+
+The term-results API now refuses to overwrite any existing report cards or subject results for the selected class/year/term. It inserts result rows and report cards as new records, tracks every inserted identifier, and attempts dependency-ordered cleanup if a later result/card/subject/audit write fails. This prevents a failed run from silently leaving a partially regenerated set in the normal failure path. It is still compensating application logic, not a database transaction; concurrent generation remains blocked by the required unique constraints and transaction-backed RPC before production.
+
+Report-card approval/publication now uses a conditional status update to detect concurrent transitions, checks the audit insert, and attempts to restore the exact previous status timestamps if audit persistence fails. Student-enrollment status updates similarly restore the prior status, promotion status, completion date and update timestamp when audit logging fails.
