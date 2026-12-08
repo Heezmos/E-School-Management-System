@@ -3,7 +3,7 @@
 ## Status
 The E-School database has an append-only reporting outbox in the `eschool` schema. Database triggers queue operational events when schools, students, enrollments, fee invoices, fee payments, and school subscriptions are created or changed. The outbox is private to the service role.
 
-The dispatcher is `POST /api/internal/reporting/dispatch`. It sends up to 20 queued events to the Management Hub receiver and uses exponential retry delays after failures.
+The dispatcher is `POST /api/internal/reporting/dispatch`. It sends up to 20 queued events to the Management Hub receiver and uses exponential retry delays after failures. Its bearer-header parser is covered by the server-side authentication check.
 
 ## Required server-only environment variables
 - `DVL_MANAGEMENT_HUB_EVENTS_URL`: the Management Hub's `/api/integrations/events` URL
@@ -20,7 +20,7 @@ Do not expose these values through `NEXT_PUBLIC_*`, commit them, or log them.
 - DVL subscription revenue must not be recognised until an actual payment ledger with verified status, amount, currency, reference, and timestamp is confirmed.
 - The Management Hub event inbox is evidence only. It does not automatically post revenue, expenses, or profit.
 
-## Delivery
+## Event types\nThe E-School outbox emits `school.created`, `student.created`, `student.enrolled`, `student.enrollment.updated`, `invoice.issued`, `payment.succeeded`, `subscription.changed`, `subscription.payment.recorded`, and `subscription.payment.refunded`. The Management Hub source allowlist is aligned to these event types.\n\n## Delivery
 Invoke the dispatcher with a server-side scheduler using:
 `POST /api/internal/reporting/dispatch`
 and header:
@@ -28,7 +28,7 @@ and header:
 
 The scheduler must call the endpoint repeatedly (for example every 5–10 minutes). The route is not publicly callable without the secret. Delivery is idempotent at the Hub inbox through the source event ID.
 
-## Verification checklist
+## Current integration state\nThe database triggers and event allowlist are installed, but the E-School source is intentionally inactive in the Management Hub until matching source credentials are provisioned in both deployments. No live events have been delivered yet. The Vercel connection currently exposes no linked projects, so environment variables and deployment scheduling cannot yet be configured through the connected account.\n\n## Verification checklist
 1. Configure the three secrets in the E-School deployment environment.
 2. Configure the matching E-School token in the Management Hub server environment.
 3. Confirm the Hub source registry is active and its token hash matches the token.
