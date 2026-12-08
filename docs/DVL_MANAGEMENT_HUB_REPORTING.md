@@ -7,8 +7,9 @@ The E-School database now dispatches events itself using Supabase Cron (`pg_cron
 
 ## Required server-only environment variables
 Store two secrets in E-School Supabase Vault (not GitHub or client environment variables):
-- `dvl_management_hub_events_url`: the verified Management Hub `/api/integrations/events` URL
-- `dvl_ingest_token_e_school`: the E-School-specific bearer token; only its SHA-256 hash is stored in the Hub source registry
+- `dvl_management_hub_events_url`: `https://ixympztcuhbxvgzfgckh.supabase.co/functions/v1/dvl-integration-events`
+- `dvl_ingest_token_e_school`: the E-School-specific source token; it is sent in `x-dvl-source-token`, and only its SHA-256 hash is stored in the Hub source registry
+- `dvl_management_hub_publishable_key`: the Hub Supabase project's publishable API key used in the `apikey` and `Authorization` gateway headers
 
 Do not expose these values through `NEXT_PUBLIC_*`, commit them, or log them.
 
