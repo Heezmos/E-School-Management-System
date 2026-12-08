@@ -690,6 +690,55 @@ export type Database = {
           },
         ]
       }
+      dvl_reporting_outbox: {
+        Row: {
+          attempts: number
+          created_at: string
+          delivered_at: string | null
+          delivery_status: string
+          event_id: string
+          event_type: string
+          id: string
+          last_error: string | null
+          next_attempt_at: string
+          occurred_at: string
+          payload: NonNullable<Json>
+          schema_version: number
+          source_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          delivered_at?: string | null
+          delivery_status?: string
+          event_id: string
+          event_type: string
+          id?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          occurred_at: string
+          payload: NonNullable<Json>
+          schema_version?: number
+          source_key?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          delivered_at?: string | null
+          delivery_status?: string
+          event_id?: string
+          event_type?: string
+          id?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          occurred_at?: string
+          payload?: NonNullable<Json>
+          schema_version?: number
+          source_key?: string
+        }
+        Relationships: []
+      }
       enrollments: {
         Row: {
           academic_year_id: string
@@ -926,9 +975,9 @@ export type Database = {
           address?: string | null
           created_at?: string
           email?: string | null
-          first_name: string
+          first_name?: string
           id?: string
-          last_name: string
+          last_name?: string
           occupation?: string | null
           phone?: string | null
           profile_id?: string | null
@@ -996,32 +1045,47 @@ export type Database = {
       }
       school_subscriptions: {
         Row: {
+          amount: number
           created_at: string
+          created_by: string | null
+          currency: string
           ends_at: string | null
           id: string
+          notes: string | null
           plan_id: string | null
           school_id: string
           starts_at: string
           status: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
+          amount?: number
           created_at?: string
+          created_by?: string | null
+          currency?: string
           ends_at?: string | null
           id?: string
+          notes?: string | null
           plan_id?: string | null
           school_id: string
           starts_at?: string
           status?: string
+          updated_at?: string
         }
         Update: {
+          amount?: number
           created_at?: string
+          created_by?: string | null
+          currency?: string
           ends_at?: string | null
           id?: string
+          notes?: string | null
           plan_id?: string | null
           school_id?: string
           starts_at?: string
           status?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -1381,25 +1445,104 @@ export type Database = {
           },
         ]
       }
-      subscription_plans: {
+      subscription_payments: {
         Row: {
+          amount: number
           created_at: string
-          grace_period_days: number
+          currency: string
           id: string
-          name: string
+          notes: string | null
+          payment_date: string
+          payment_method: string | null
+          period_end: string | null
+          period_start: string | null
+          recorded_by: string | null
+          reference: string | null
+          school_id: string
+          school_subscription_id: string
+          status: string
         }
         ComputedFields: never
         Insert: {
+          amount: number
           created_at?: string
+          currency?: string
+          id?: string
+          notes?: string | null
+          payment_date?: string
+          payment_method?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          recorded_by?: string | null
+          reference?: string | null
+          school_id: string
+          school_subscription_id: string
+          status?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          notes?: string | null
+          payment_date?: string
+          payment_method?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          recorded_by?: string | null
+          reference?: string | null
+          school_id?: string
+          school_subscription_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_payments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_school_subscription_id_fkey"
+            columns: ["school_subscription_id"]
+            isOneToOne: false
+            referencedRelation: "school_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscription_plans: {
+        Row: {
+          billing_cycle: string
+          created_at: string
+          currency: string
+          grace_period_days: number
+          id: string
+          name: string
+          price: number
+          trial_days: number
+        }
+        ComputedFields: never
+        Insert: {
+          billing_cycle?: string
+          created_at?: string
+          currency?: string
           grace_period_days?: number
           id?: string
           name: string
+          price?: number
+          trial_days?: number
         }
         Update: {
+          billing_cycle?: string
           created_at?: string
+          currency?: string
           grace_period_days?: number
           id?: string
           name?: string
+          price?: number
+          trial_days?: number
         }
         Relationships: []
       }
@@ -1509,10 +1652,10 @@ export type Database = {
           created_at?: string
           email?: string | null
           employment_status?: string
-          first_name: string
+          first_name?: string
           hire_date?: string | null
           id?: string
-          last_name: string
+          last_name?: string
           phone?: string | null
           profile_id?: string | null
           school_id: string
@@ -1657,6 +1800,10 @@ export type Database = {
         Returns: boolean
       }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      teacher_has_class_access: {
+        Args: { p_class_id: string; p_school_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
