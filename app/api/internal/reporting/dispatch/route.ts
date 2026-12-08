@@ -13,7 +13,7 @@ function sameSecret(a: string, b: string) {
 
 export async function POST(request: Request) {
   const expected = process.env.DVL_REPORTING_CRON_SECRET;
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (!expected || !supplied || !sameSecret(expected, supplied)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
