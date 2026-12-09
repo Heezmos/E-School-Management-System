@@ -9,9 +9,10 @@ export function createAdminClient() {
   }
 
   return createClient<Database>(supabaseUrl, serviceKey, {
+    db: { schema: "eschool" },
     auth: {
       autoRefreshToken: false,
       persistSession: false
     }
-  }).schema("eschool");
+  });
 }
