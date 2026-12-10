@@ -5,12 +5,12 @@ export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const supabaseKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  // Do not make the entire application unavailable when auth refresh is
-  // temporarily slow or when deployment environment variables are incomplete.
-  // Protected pages still perform their own server-side authentication and
-  // role checks, so middleware can safely fail open to the application layer.
+  // Keep middleware and the server/browser clients aligned. If the deployment
+  // uses the legacy anon-key variable, auth refresh must still run here.
   if (!supabaseUrl || !supabaseKey) {
     return response;
   }
