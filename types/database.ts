@@ -696,8 +696,10 @@ export type Database = {
           created_at: string
           delivered_at: string | null
           delivery_status: string
+          dispatched_at: string | null
           event_id: string
           event_type: string
+          http_request_id: number | null
           id: string
           last_error: string | null
           next_attempt_at: string
@@ -712,8 +714,10 @@ export type Database = {
           created_at?: string
           delivered_at?: string | null
           delivery_status?: string
+          dispatched_at?: string | null
           event_id: string
           event_type: string
+          http_request_id?: number | null
           id?: string
           last_error?: string | null
           next_attempt_at?: string
@@ -727,8 +731,10 @@ export type Database = {
           created_at?: string
           delivered_at?: string | null
           delivery_status?: string
+          dispatched_at?: string | null
           event_id?: string
           event_type?: string
+          http_request_id?: number | null
           id?: string
           last_error?: string | null
           next_attempt_at?: string
@@ -1791,6 +1797,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      dispatch_dvl_reporting_events: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       has_school_access: {
         Args: { p_roles?: string[]; p_school_id: string }
         Returns: boolean
