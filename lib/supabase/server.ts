@@ -1,12 +1,8 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "@/types/database";
 
-type CookieToSet = {
-  name: string;
-  value: string;
-  options?: Parameters<Awaited<ReturnType<typeof cookies>>["set"]>[2];
-};
+type CookieToSet = Parameters<NonNullable<CookieMethodsServer["setAll"]>>[0];
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -24,13 +20,13 @@ export async function createClient() {
     throw new Error("E-School database connection is not configured. Check the Supabase URL and public API key in the deployment environment.");
   }
 
-  return createServerClient<Database, "eschool", Database["eschool"]>(supabaseUrl, supabaseKey, {
+  return createServerClient<Database, "eschool">(supabaseUrl, supabaseKey, {
     db: { schema: "eschool" },
     cookies: {
       getAll() {
         return cookieStore.getAll();
       },
-      setAll(cookiesToSet: CookieToSet[]) {
+      setAll(cookiesToSet: CookieToSet) {
         try {
           cookiesToSet.forEach(({ name, value, options }) =>
             cookieStore.set(name, value, options)
