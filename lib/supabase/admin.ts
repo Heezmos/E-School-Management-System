@@ -8,7 +8,7 @@ export function createAdminClient() {
     throw new Error("SUPABASE_SERVICE_ROLE_KEY and NEXT_PUBLIC_SUPABASE_URL must be configured.");
   }
 
-  return createClient<Database, "eschool", Database["eschool"]>(supabaseUrl, serviceKey, {
+  return createClient<Database, "eschool">(supabaseUrl, serviceKey, {
     db: { schema: "eschool" },
     auth: {
       autoRefreshToken: false,
