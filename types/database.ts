@@ -2794,6 +2794,19 @@ export type Database = {
         Returns: boolean
       }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      persist_term_results: {
+        Args: {
+          p_academic_year_id: string
+          p_actor_id: string
+          p_class_id: string
+          p_report_card_subjects: Json
+          p_report_cards: Json
+          p_results: Json
+          p_school_id: string
+          p_term_id: string
+        }
+        Returns: Json
+      }
       teacher_has_class_access: {
         Args: { p_class_id: string; p_school_id: string }
         Returns: boolean
