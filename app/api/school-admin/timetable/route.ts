@@ -90,6 +90,5 @@ export async function DELETE(req: Request) {
     entity_type: "class_timetable_entry", entity_id: entry.id,
     old_values: { class_id: entry.class_id, subject_id: entry.subject_id, day_of_week: entry.day_of_week, start_time: entry.start_time, end_time: entry.end_time }
   });
-  if (auditError) return NextResponse.json({ error: auditError.message }, { status: 400 });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, audit_warning: auditError?.message || null });
 }
