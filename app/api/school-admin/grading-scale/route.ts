@@ -94,6 +94,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: defaultError.message }, { status: 400 });
   }
 
+  const { error: auditError } = await admin.from("audit_logs").insert({
+    school_id: ctx.schoolId,
+    user_id: ctx.user.id,
+    action: "create_grading_scale",
+    entity_type: "grading_scale",
+    entity_id: scale.id,
+    new_values: { name, bands },
+    metadata: { is_default: true, band_count: bands.length }
+  });
+  if (auditError) {
+    if (previousDefault) {
+      await admin.from("grading_scales").update({ is_default: true }).eq("id", previousDefault.id).eq("school_id", ctx.schoolId);
+    }
+    await admin.from("grading_scales").delete().eq("id", scale.id).eq("school_id", ctx.schoolId);
+    return NextResponse.json({ error: auditError.message }, { status: 400 });
+  }
   return NextResponse.json({ ok: true, scale_id: scale.id });
 }
 
@@ -125,6 +141,22 @@ export async function PATCH(request: Request) {
         .eq("id", previousDefault.id).eq("school_id", ctx.schoolId);
     }
     return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  const { error: auditError } = await admin.from("audit_logs").insert({
+    school_id: ctx.schoolId,
+    user_id: ctx.user.id,
+    action: "set_default_grading_scale",
+    entity_type: "grading_scale",
+    entity_id: scaleId,
+    old_values: { default_scale_id: previousDefault?.id || null },
+    new_values: { default_scale_id: scaleId }
+  });
+  if (auditError) {
+    await admin.from("grading_scales").update({ is_default: false }).eq("id", scaleId).eq("school_id", ctx.schoolId);
+    if (previousDefault) {
+      await admin.from("grading_scales").update({ is_default: true }).eq("id", previousDefault.id).eq("school_id", ctx.schoolId);
+    }
+    return NextResponse.json({ error: auditError.message }, { status: 400 });
   }
   return NextResponse.json({ ok: true });
 }
