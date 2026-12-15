@@ -1300,9 +1300,11 @@ export type Database = {
       }
       platform_settings: {
         Row: {
+          category: string
           description: string | null
           id: string
           is_public: boolean
+          label: string
           setting_key: string
           updated_at: string
           updated_by: string | null
@@ -1310,18 +1312,22 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          category?: string
           description?: string | null
           id?: string
           is_public?: boolean
+          label?: string
           setting_key: string
           updated_at?: string
           updated_by?: string | null
           value: NonNullable<Json>
         }
         Update: {
+          category?: string
           description?: string | null
           id?: string
           is_public?: boolean
+          label?: string
           setting_key?: string
           updated_at?: string
           updated_by?: string | null
@@ -2329,6 +2335,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "support_ticket_messages_sender_profiles_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "support_ticket_messages_ticket_id_fkey"
             columns: ["ticket_id"]
             isOneToOne: false
@@ -2342,10 +2355,12 @@ export type Database = {
           category: string
           closed_at: string | null
           created_at: string
+          created_by: string | null
           description: string
           id: string
           last_response_at: string | null
           priority: string
+          resolution_summary: string | null
           resolved_at: string | null
           school_id: string
           status: string
@@ -2359,10 +2374,12 @@ export type Database = {
           category?: string
           closed_at?: string | null
           created_at?: string
+          created_by?: string | null
           description: string
           id?: string
           last_response_at?: string | null
           priority?: string
+          resolution_summary?: string | null
           resolved_at?: string | null
           school_id: string
           status?: string
@@ -2375,10 +2392,12 @@ export type Database = {
           category?: string
           closed_at?: string | null
           created_at?: string
+          created_by?: string | null
           description?: string
           id?: string
           last_response_at?: string | null
           priority?: string
+          resolution_summary?: string | null
           resolved_at?: string | null
           school_id?: string
           status?: string
@@ -2388,6 +2407,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "support_tickets_created_by_profiles_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "support_tickets_school_id_fkey"
             columns: ["school_id"]
