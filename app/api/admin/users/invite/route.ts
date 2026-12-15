@@ -22,6 +22,7 @@ export async function POST(request: Request) {
   const schoolId = callerRole.role === "school_admin" ? callerRole.school_id : String(body.school_id || "");
 
   if (!email || !email.includes("@") || typeof schoolId !== "string" || !schoolId.trim() || !firstName || !lastName) return NextResponse.json({ error: "Name, valid email and school are required." }, { status: 400 });
+  const validSchoolId = typeof schoolId === "string" ? schoolId : "";
   if (temporaryPassword.length < 8) return NextResponse.json({ error: "Temporary password must be at least 8 characters." }, { status: 400 });
   const allowed = callerRole.role === "super_admin" ? SUPER_ADMIN_ASSIGNABLE.has(role) : SCHOOL_ADMIN_ASSIGNABLE.has(role);
   if (!allowed) return NextResponse.json({ error: "You cannot assign that role." }, { status: 403 });
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
 
   try {
     const uid = created.user.id;
-    const { error: roleError } = await admin.from("user_school_roles").insert({ user_id: uid, school_id: schoolId, role, is_active: true });
+    const { error: roleError } = await admin.from("user_school_roles").insert({ user_id: uid, school_id: validSchoolId, role, is_active: true });
     if (roleError) throw roleError;
 
     await admin.from("profiles").upsert({ id: uid, first_name: firstName, last_name: lastName, email, phone: String(body.phone || "").trim() || null, is_active: true });
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
     }
 
     await admin.from("audit_logs").insert({ school_id: schoolId, user_id: user.id, action: "create", entity_type: "platform_user", entity_id: uid, new_values: { email, role, first_name: firstName, last_name: lastName } });
-    return NextResponse.json({ ok: true, user_id: uid, role, school_id: schoolId, password_change_required: true });
+    return NextResponse.json({ ok: true, user_id: uid, role, school_id: validSchoolId, password_change_required: true });
   } catch (e:any) {
     await admin.auth.admin.deleteUser(created.user.id);
     return NextResponse.json({ error: e?.message || "Unable to complete user onboarding." }, { status: 400 });
