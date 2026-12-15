@@ -9,7 +9,9 @@ export async function PATCH(request:Request){
   if(action==="approve"&&!a.academic_year_id)return NextResponse.json({error:"Assessment must be linked to an academic year before approval."},{status:400});
  let patch:any={};const now=new Date().toISOString();
  if(action==="approve"&&a.status==="submitted"){
-  const [{count:enrolled},{count:scores}]=await Promise.all([admin.from("student_enrollments").select("id",{count:"exact",head:true}).eq("school_id",ctx.schoolId).eq("academic_year_id",a.academic_year_id).eq("class_id",a.class_id).eq("enrollment_status","active"),admin.from("student_scores").select("id",{count:"exact",head:true}).eq("school_id",ctx.schoolId).eq("assessment_id",a.id)]);
+  const academicYearId=a.academic_year_id;
+  if(!academicYearId)return NextResponse.json({error:"Assessment must be linked to an academic year before approval."},{status:400});
+  const [{count:enrolled},{count:scores}]=await Promise.all([admin.from("student_enrollments").select("id",{count:"exact",head:true}).eq("school_id",ctx.schoolId).eq("academic_year_id",academicYearId).eq("class_id",a.class_id).eq("enrollment_status","active"),admin.from("student_scores").select("id",{count:"exact",head:true}).eq("school_id",ctx.schoolId).eq("assessment_id",a.id)]);
   if(!enrolled||(scores||0)!==enrolled)return NextResponse.json({error:`Assessment cannot be approved until every active student has a score (${scores||0}/${enrolled||0}).`},{status:400});
   patch={status:"approved",approved_at:now,approved_by:ctx.user.id};
  } else if(action==="return"&&a.status==="submitted")patch={status:"returned",approved_at:null,approved_by:null,published_at:null};
