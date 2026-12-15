@@ -25,7 +25,7 @@ export default function SuperAdminApplications({ applications }:{ applications:a
     const res=await fetch("/api/admin/applications",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({application_id:id,action})});
     const data=await res.json(); setBusy("");
     if(!res.ok){setMessage(data.error||"Unable to review application.");return;}
-    setMessage(action==="approve"?`Application approved. ${data.school?.name||"School"} has been created.`:"Application rejected."); router.refresh();
+    if(action==="approve"&&data.school?.id){setMessage("School created. Assign its first school administrator next.");router.push(`/super-admin/schools/${data.school.id}`);return;}setMessage("Application rejected."); router.refresh();
   }
 
   const pending=applications.filter((a)=>a.status==="pending").length;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getPrimaryRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 function slugify(value: string) {
@@ -7,14 +7,11 @@ function slugify(value: string) {
 }
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const ctx = await getPrimaryRole();
+  if (ctx.role !== "super_admin") return NextResponse.json({ error: "Super Admin access required." }, { status: 403 });
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "A valid JSON request body is required." }, { status: 400 });
 
-  const { data: callerRole } = await supabase.from("user_school_roles").select("role").eq("user_id", user.id).eq("is_active", true).eq("role", "super_admin").maybeSingle();
-  if (!callerRole) return NextResponse.json({ error: "Super Admin access required." }, { status: 403 });
-
-  const body = await request.json();
   const name = String(body.name || "").trim();
   const schoolCode = String(body.school_code || "").trim().toUpperCase();
   const email = String(body.email || "").trim().toLowerCase();
@@ -23,15 +20,46 @@ export async function POST(request: Request) {
   const city = String(body.city || "").trim();
   const country = String(body.country || "Sierra Leone").trim();
 
-  if (!name || !schoolCode) return NextResponse.json({ error: "School name and school code are required." }, { status: 400 });
+  if (!name || name.length > 180 || !schoolCode || schoolCode.length > 30) {
+    return NextResponse.json({ error: "A valid school name and school code are required." }, { status: 400 });
+  }
+  if (email && (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254)) {
+    return NextResponse.json({ error: "Enter a valid school email." }, { status: 400 });
+  }
+  if (phone.length > 60 || address.length > 300 || city.length > 100 || country.length > 100) {
+    return NextResponse.json({ error: "One or more school fields are too long." }, { status: 400 });
+  }
 
   const admin = createAdminClient();
   const slug = `${slugify(name)}-${schoolCode.toLowerCase()}`;
-  const { data: school, error } = await admin.from("schools").insert({
-    name, slug, school_code: schoolCode, email: email || null, phone: phone || null,
-    address: address || null, city: city || null, country: country || "Sierra Leone", status: "active"
-  }).select("id,name,school_code,status").single();
+  const payload = {
+    name,
+    slug,
+    school_code: schoolCode,
+    email: email || null,
+    phone: phone || null,
+    address: address || null,
+    city: city || null,
+    country: country || "Sierra Leone",
+    status: "active"
+  };
+  const { data: school, error } = await admin.from("schools").insert(payload)
+    .select("id,name,school_code,status")
+    .single();
+  if (error || !school) return NextResponse.json({ error: "Unable to create school." }, { status: 400 });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  const { error: auditError } = await admin.from("audit_logs").insert({
+    user_id: ctx.user.id,
+    action: "create_school",
+    entity_type: "school",
+    entity_id: school.id,
+    new_values: payload,
+    reason: "Super Admin created school"
+  });
+  if (auditError) {
+    const rollback = await admin.from("schools").delete().eq("id", school.id);
+    return NextResponse.json({ error: rollback.error ? "School audit failed and rollback requires reconciliation." : "School was removed because audit logging failed." }, { status: 500 });
+  }
+
   return NextResponse.json({ ok: true, school });
 }

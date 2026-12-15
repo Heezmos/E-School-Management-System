@@ -8,7 +8,7 @@ export async function PATCH(request:Request){
  const admin=createAdminClient(); const {data:ticket}=await admin.from("support_tickets").select("id,school_id,status,priority").eq("id",ticketId).maybeSingle(); if(!ticket)return NextResponse.json({error:"Support ticket not found."},{status:404});
  if(action==="status"){
   const status=String(body.status||""); if(!["open","in_progress","waiting_on_school","resolved","closed"].includes(status))return NextResponse.json({error:"Invalid status."},{status:400});
-  const patch:any={status,updated_at:new Date().toISOString()}; if(status==="resolved")patch.resolved_at=new Date().toISOString(); if(status==="closed")patch.closed_at=new Date().toISOString();
+  const patch:any={status,updated_at:new Date().toISOString()}; if(status==="resolved"){patch.resolved_at=new Date().toISOString();patch.closed_at=null;if(body.resolution_summary)patch.resolution_summary=String(body.resolution_summary).trim()} else if(status==="closed"){patch.closed_at=new Date().toISOString()} else {patch.resolved_at=null;patch.closed_at=null}
   const{error}=await admin.from("support_tickets").update(patch).eq("id",ticketId); if(error)return NextResponse.json({error:error.message},{status:400}); return NextResponse.json({ok:true});
  }
  if(action==="priority"){
@@ -17,8 +17,8 @@ export async function PATCH(request:Request){
  }
  if(action==="reply"){
   const message=String(body.message||"").trim(); if(!message)return NextResponse.json({error:"Reply message is required."},{status:400});
-  const{error}=await admin.from("support_ticket_messages").insert({ticket_id:ticketId,sender_id:ctx.user.id,message,is_internal:false}); if(error)return NextResponse.json({error:error.message},{status:400});
-  await admin.from("support_tickets").update({status:"in_progress",last_response_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",ticketId); return NextResponse.json({ok:true});
+  const{error}=await admin.from("support_ticket_messages").insert({ticket_id:ticketId,sender_id:ctx.user.id,sender_role:"super_admin",message,is_internal:false}); if(error)return NextResponse.json({error:error.message},{status:400});
+  await admin.from("support_tickets").update({status:"waiting_on_school",last_response_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",ticketId); return NextResponse.json({ok:true});
  }
  return NextResponse.json({error:"Unsupported action."},{status:400});
 }

@@ -1,4 +1,8 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
+import type { Database } from "@/types/database";
+
+type CookieToSet = Parameters<NonNullable<CookieMethodsServer["setAll"]>>[0];
+type CookieHeaders = Parameters<NonNullable<CookieMethodsServer["setAll"]>>[1];
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
@@ -15,16 +19,19 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  const supabase = createServerClient(supabaseUrl, supabaseKey, {
+  const supabase = createServerClient<Database, "eschool">(supabaseUrl, supabaseKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
       },
-      setAll(cookiesToSet) {
+      setAll(cookiesToSet: CookieToSet, headersToSet: CookieHeaders) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
           response.cookies.set(name, value, options)
+        );
+        Object.entries(headersToSet).forEach(([name, value]) =>
+          response.headers.set(name, value)
         );
       }
     }

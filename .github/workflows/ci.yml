@@ -23,4 +23,13 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npx tsc --noEmit
+      # Build-time placeholders only. Real Supabase credentials belong in Vercel's
+      # protected environment variables and are never stored in this workflow.
       - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-publishable-key
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_SECRET_KEY: ci-placeholder-service-key
+          SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-key
