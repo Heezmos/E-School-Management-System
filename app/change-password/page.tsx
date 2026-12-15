@@ -27,7 +27,7 @@ export default function ChangePasswordPage() {
       }
       setChecking(false);
     });
-  }, [router, supabase]);
+  }, [router]);
 
   async function updatePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
