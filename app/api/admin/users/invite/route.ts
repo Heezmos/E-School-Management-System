@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const temporaryPassword = String(body.password || "");
   const schoolId = callerRole.role === "school_admin" ? callerRole.school_id : String(body.school_id || "");
 
-  if (!email || !email.includes("@") || !schoolId || !firstName || !lastName) return NextResponse.json({ error: "Name, valid email and school are required." }, { status: 400 });
+  if (!email || !email.includes("@") || typeof schoolId !== "string" || !schoolId.trim() || !firstName || !lastName) return NextResponse.json({ error: "Name, valid email and school are required." }, { status: 400 });
   if (temporaryPassword.length < 8) return NextResponse.json({ error: "Temporary password must be at least 8 characters." }, { status: 400 });
   const allowed = callerRole.role === "super_admin" ? SUPER_ADMIN_ASSIGNABLE.has(role) : SCHOOL_ADMIN_ASSIGNABLE.has(role);
   if (!allowed) return NextResponse.json({ error: "You cannot assign that role." }, { status: 403 });
