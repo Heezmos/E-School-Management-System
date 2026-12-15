@@ -51,15 +51,15 @@ export async function POST(request: Request) {
 
   const { data: term, error: termError } = await admin
     .from("terms")
-    .select("id,academic_year_id,start_date,end_date")
+    .select("id,academic_year_id,starts_on,ends_on")
     .eq("id", termId)
     .eq("school_id", ctx.schoolId)
     .maybeSingle();
   if (termError) return NextResponse.json({ error: "Unable to verify selected term." }, { status: 500 });
-  if (!term || term.academic_year_id !== assignment.academic_year_id) {
+  if (!term || term.academic_year_id !== assignment.academic_year_id || (assignment.term_id && assignment.term_id !== termId)) {
     return NextResponse.json({ error: "Selected term does not belong to this assignment's academic year." }, { status: 400 });
   }
-  if (attendanceDate < String(term.start_date) || attendanceDate > String(term.end_date)) {
+  if (attendanceDate < String(term.starts_on) || attendanceDate > String(term.ends_on)) {
     return NextResponse.json({ error: "Attendance date must fall within the selected term." }, { status: 400 });
   }
 
