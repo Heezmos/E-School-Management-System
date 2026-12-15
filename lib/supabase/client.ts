@@ -11,7 +11,7 @@ export function createClient() {
     throw new Error("E-School database connection is not configured. Check the Supabase URL and public API key in the deployment environment.");
   }
 
-  return createBrowserClient<Database, "eschool", Database["eschool"]>(supabaseUrl, supabaseKey, {
+  return createBrowserClient<Database, "eschool">(supabaseUrl, supabaseKey, {
     db: { schema: "eschool" }
   });
 }
