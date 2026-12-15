@@ -34,6 +34,9 @@ export async function POST(req: Request) {
 
   const expiresAt = input.expires_at ? new Date(input.expires_at) : null;
   if (expiresAt && Number.isNaN(expiresAt.getTime())) return NextResponse.json({ error: "Invalid expiry date." }, { status: 400 });
+  const recipients = [...new Set(await resolveAnnouncementRecipients(ctx.schoolId, scope, roles, scope === "class" ? input.class_id : null))];
+  if (!recipients.length) return NextResponse.json({ error: "There are no active recipients for this announcement audience." }, { status: 400 });
+
   const now = new Date().toISOString();
   const audience = scope === "school" ? ["school_admin", "teacher", "parent", "student"] : scope === "roles" ? roles : ["class"];
 
@@ -55,8 +58,7 @@ export async function POST(req: Request) {
 
   if (error || !announcement) return NextResponse.json({ error: error?.message || "Unable to publish announcement." }, { status: 400 });
 
-  const recipients = await resolveAnnouncementRecipients(ctx.schoolId, scope, roles, scope === "class" ? input.class_id : null);
-  if (recipients.length) {
+  {
     const { error: notificationError } = await admin.from("announcement_notifications").insert(
       recipients.map((user_id: string) => ({ school_id: ctx.schoolId, announcement_id: announcement.id, user_id }))
     );
