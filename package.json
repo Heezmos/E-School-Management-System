@@ -1,11 +1,12 @@
 {
-  "name": "eschool-integrated-v1",
-  "version": "0.2.0",
+  "name": "eschool-platform",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
