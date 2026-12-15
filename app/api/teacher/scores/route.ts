@@ -9,6 +9,7 @@ export async function POST(request:Request){
  if(!teacher)return NextResponse.json({error:"Teacher profile not found."},{status:404});
  const {data:a}=await admin.from("assessments").select("id,class_id,academic_year_id,maximum_score,weight_percentage,status").eq("id",b.assessment_id).eq("school_id",ctx.schoolId).eq("teacher_id",teacher.id).maybeSingle();
  if(!a)return NextResponse.json({error:"Assessment not found or not owned by you."},{status:403});
+ if(!a.academic_year_id)return NextResponse.json({error:"Assessment must be linked to an academic year before scores can be entered."},{status:400});
  if(["approved","published"].includes(a.status))return NextResponse.json({error:"Approved or published assessments cannot be edited."},{status:400});
  const scores=Array.isArray(b.scores)?b.scores:[]; if(!scores.length)return NextResponse.json({error:"No scores supplied."},{status:400});
  const studentIds=scores.map((s:any)=>s.student_id);
