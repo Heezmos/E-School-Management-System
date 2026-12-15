@@ -1,14 +1,11 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getPrimaryRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 async function getContext(){
- const supabase=await createClient();
- const {data:{user}}=await supabase.auth.getUser();
- if(!user) return null;
- const {data:role}=await supabase.from("user_school_roles").select("role,school_id").eq("user_id",user.id).eq("is_active",true).eq("role","school_admin").maybeSingle();
- if(!role?.school_id) return null;
- return {user,schoolId:role.school_id as string};
+ const context=await getPrimaryRole();
+ if(context.role!=="school_admin"||!context.schoolId) return null;
+ return {user:context.user,schoolId:context.schoolId};
 }
 const validDateRange=(start:any,end:any)=>Boolean(start&&end&&String(start)<=String(end));
 
