@@ -18,7 +18,7 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  const supabase = createServerClient<Database, "eschool">(supabaseUrl, supabaseKey, {
+  const supabase = createServerClient<Database, "eschool", Database["eschool"]>(supabaseUrl, supabaseKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
