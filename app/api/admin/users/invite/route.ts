@@ -28,6 +28,7 @@ export async function POST(request: Request) {
 
   if (role === "teacher" && !String(body.teacher_number || "").trim()) return NextResponse.json({ error: "Teacher number is required." }, { status: 400 });
   if (role === "student" && !String(body.student_number || "").trim()) return NextResponse.json({ error: "Student number is required." }, { status: 400 });
+  if (role === "student" && !body.admission_date) return NextResponse.json({ error: "Admission date is required for student records." }, { status: 400 });
 
   const admin = createAdminClient();
   const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -44,11 +45,11 @@ export async function POST(request: Request) {
     await admin.from("profiles").upsert({ id: uid, first_name: firstName, last_name: lastName, email, phone: String(body.phone || "").trim() || null, is_active: true });
 
     if (role === "teacher") {
-      const { error } = await admin.from("teachers").insert({ school_id: schoolId, profile_id: uid, teacher_number: String(body.teacher_number).trim(), employment_status: "active", hire_date: body.hire_date || null, specialization: String(body.specialization || "").trim() || null });
+      const { error } = await admin.from("teachers").insert({ school_id: schoolId, profile_id: uid, first_name: firstName, last_name: lastName, teacher_number: String(body.teacher_number).trim(), employment_status: "active", hire_date: body.hire_date || null, specialization: String(body.specialization || "").trim() || null });
       if (error) throw error;
     }
     if (role === "parent") {
-      const { error } = await admin.from("guardians").insert({ school_id: schoolId, profile_id: uid, occupation: String(body.occupation || "").trim() || null, address: String(body.address || "").trim() || null });
+      const { error } = await admin.from("guardians").insert({ school_id: schoolId, profile_id: uid, first_name: firstName, last_name: lastName, occupation: String(body.occupation || "").trim() || null, address: String(body.address || "").trim() || null });
       if (error) throw error;
     }
     if (role === "student") {
