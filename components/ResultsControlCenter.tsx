@@ -219,7 +219,7 @@ export default function ResultsControlCenter({ years, terms, classes, cards }: P
         </div>
         <div className="tablewrap">
           <table className="premium-table">
-            <thead><tr><th>STUDENT</th><th>CLASS</th><th>TERM</th><th>AVERAGE</th><th>GRADE</th><th>STATUS</th><th>ACTION</th></tr></thead>
+            <thead><tr><th>STUDENT</th><th>CLASS</th><th>TERM</th><th>AVERAGE</th><th>GRADE</th><th>ATTENDANCE</th><th>POSITION</th><th>STATUS</th><th>ACTION</th></tr></thead>
             <tbody>
               {cards.length ? cards.map((card: any) => (
                 <tr key={card.id}>
@@ -228,6 +228,8 @@ export default function ResultsControlCenter({ years, terms, classes, cards }: P
                   <td>{card.terms?.name || "—"}</td>
                   <td>{card.overall_percentage == null ? "—" : `${Number(card.overall_percentage).toFixed(1)}%`}</td>
                   <td>{card.overall_grade || "—"}</td>
+                  <td>{card.attendance_percentage == null ? "—" : `${Number(card.attendance_percentage).toFixed(1)}%`}</td>
+                  <td>{card.class_position || "—"}</td>
                   <td><span className={`pill ${card.status === "published" || card.status === "approved" ? "greenpill" : "amberpill"}`}>{card.status}</span></td>
                   <td>
                     {card.status === "generated" ? (
@@ -237,7 +239,7 @@ export default function ResultsControlCenter({ years, terms, classes, cards }: P
                     ) : <span>—</span>}
                   </td>
                 </tr>
-              )) : <tr><td colSpan={7}>No report cards generated yet.</td></tr>}
+              )) : <tr><td colSpan={9}>No report cards generated yet.</td></tr>}
             </tbody>
           </table>
         </div>
