@@ -78,6 +78,8 @@ export async function POST(request: Request) {
       name: String(body.name || "").trim(),
       start_date: body.start_date,
       end_date: body.end_date,
+      starts_on: body.start_date,
+      ends_on: body.end_date,
       status: String(body.status || "upcoming"),
       is_current: Boolean(body.is_current)
     };
@@ -131,6 +133,8 @@ export async function POST(request: Request) {
       sequence_number: Number(body.sequence_number || 1),
       start_date: body.start_date,
       end_date: body.end_date,
+      starts_on: body.start_date,
+      ends_on: body.end_date,
       status: String(body.status || "upcoming")
     };
     if (!yearId || !row.name || row.name.length > 100 ||
@@ -140,10 +144,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Term details are incomplete or invalid." }, { status: 400 });
     }
     const { data: year, error: yearError } = await admin.from("academic_years")
-      .select("id,start_date,end_date").eq("id", yearId).eq("school_id", ctx.schoolId).maybeSingle();
+      .select("id,starts_on,ends_on").eq("id", yearId).eq("school_id", ctx.schoolId).maybeSingle();
     if (yearError) return NextResponse.json({ error: "Unable to verify selected academic year." }, { status: 500 });
     if (!year) return NextResponse.json({ error: "Selected academic year does not belong to this school." }, { status: 400 });
-    if (String(row.start_date) < String(year.start_date) || String(row.end_date) > String(year.end_date)) {
+    if (String(row.start_date) < String(year.starts_on) || String(row.end_date) > String(year.ends_on)) {
       return NextResponse.json({ error: "Term dates must fall within the selected academic year." }, { status: 400 });
     }
     const { data, error } = await admin.from("terms").insert(row).select("id").single();
