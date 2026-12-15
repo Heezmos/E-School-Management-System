@@ -42,10 +42,28 @@ export async function PATCH(req: Request) {
       }
     }
 
+    const { data: previous, error: readError } = await admin.from("platform_settings")
+      .select("value").eq("setting_key", key).maybeSingle();
+    if (readError || !previous) return NextResponse.json({ error: readError?.message || `Setting ${key} was not found.` }, { status: 404 });
+
     const { error } = await admin.from("platform_settings").update({
       value, updated_by: ctx.user.id, updated_at: new Date().toISOString()
     }).eq("setting_key", key);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+    const { error: auditError } = await admin.from("audit_logs").insert({
+      user_id: ctx.user.id,
+      action: "update_platform_setting",
+      entity_type: "platform_setting",
+      entity_id: key,
+      old_values: { value: previous.value },
+      new_values: { value },
+      metadata: { category: body.category }
+    });
+    if (auditError) {
+      await admin.from("platform_settings").update({ value: previous.value, updated_by: ctx.user.id, updated_at: new Date().toISOString() }).eq("setting_key", key);
+      return NextResponse.json({ error: auditError.message }, { status: 400 });
+    }
   }
 
   return NextResponse.json({ ok: true });
