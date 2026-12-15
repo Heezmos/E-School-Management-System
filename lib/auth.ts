@@ -74,6 +74,16 @@ export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
     return { user, role: undefined, schoolId: undefined, schoolName: undefined };
   }
 
+  const platformRole = valid.find((x: any) => x.role === "super_admin");
+  if (platformRole) {
+    return {
+      user,
+      role: "super_admin",
+      schoolId: null,
+      schoolName: (platformRole.schools?.name as string | null | undefined) ?? undefined
+    };
+  }
+
   const schoolIds = new Set(valid.map((x: any) => x.school_id).filter(Boolean));
   if (schoolIds.size > 1) {
     throw new Error(
@@ -88,10 +98,6 @@ export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
 
   const primary = valid[0];
   const schoolName = (primary.schools?.name as string | null | undefined) ?? undefined;
-
-  if (primary.role === "super_admin") {
-    return { user, role: "super_admin", schoolId: null, schoolName };
-  }
 
   const schoolId = primary.school_id as string | null | undefined;
   if (!schoolId) {
