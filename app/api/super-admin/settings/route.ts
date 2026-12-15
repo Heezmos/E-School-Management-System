@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPrimaryRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Json } from "@/types/database";
 
 const allowed: Record<string, string[]> = {
   general: ["platform_name", "support_email", "default_country"],
@@ -21,13 +22,14 @@ export async function PATCH(req: Request) {
   const admin = createAdminClient();
   for (const key of keys) {
     if (!(key in (body.values || {}))) continue;
-    let value: unknown = body.values[key];
+    let value: Json = body.values[key] as Json;
 
     if (key === "pass_mark" || key === "attendance_risk_threshold") {
-      value = Number(value);
-      if (!Number.isFinite(value) || Number(value) < 0 || Number(value) > 100) {
+      const numericValue = Number(value);
+      if (!Number.isFinite(numericValue) || numericValue < 0 || numericValue > 100) {
         return NextResponse.json({ error: `Enter a percentage between 0 and 100 for ${key}.` }, { status: 400 });
       }
+      value = numericValue;
     } else if (key === "school_application_enabled") {
       value = value === true || value === "true";
     } else {
