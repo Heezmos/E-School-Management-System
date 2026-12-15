@@ -24,7 +24,7 @@ export async function createClient() {
     throw new Error("E-School database connection is not configured. Check the Supabase URL and public API key in the deployment environment.");
   }
 
-  return createServerClient<Database>(supabaseUrl, supabaseKey, {
+  return createServerClient<Database, "eschool">(supabaseUrl, supabaseKey, {
     db: { schema: "eschool" },
     cookies: {
       getAll() {
