@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Every published assessment must be assigned to a subject." }, { status: 400 });
   }
 
-  const subjectIds = [...new Set(assessments.map((assessment) => assessment.subject_id))];
+  const subjectIds = [...new Set(assessments.flatMap((assessment) => assessment.subject_id ? [assessment.subject_id] : []))];
   for (const subjectId of subjectIds) {
     const total = assessments.filter((assessment) => assessment.subject_id === subjectId)
       .reduce((sum, assessment) => sum + Number(assessment.weight_percentage || 0), 0);
@@ -87,8 +87,10 @@ export async function POST(request: Request) {
   for (const score of scores || []) {
     const assessment = assessmentById.get(score.assessment_id);
     if (!assessment) continue;
-    const key = `${score.student_id}:${assessment.subject_id}`;
-    const row = grouped.get(key) || { student_id: score.student_id, subject_id: assessment.subject_id, weighted: 0, totalWeight: 0 };
+    const subjectId = assessment.subject_id;
+    if (!subjectId) continue;
+    const key = `${score.student_id}:${subjectId}`;
+    const row = grouped.get(key) || { student_id: score.student_id, subject_id: subjectId, weighted: 0, totalWeight: 0 };
     row.weighted += Number(score.weighted_score || 0);
     row.totalWeight += Number(assessment.weight_percentage || 0);
     grouped.set(key, row);
