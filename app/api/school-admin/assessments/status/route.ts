@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export async function PATCH(request:Request){
  const ctx=await getPrimaryRole();if(ctx.role!=="school_admin"||!ctx.schoolId)return NextResponse.json({error:"School Admin access required."},{status:403});
  const b=await request.json();const action=String(b.action||"");const admin=createAdminClient();
- const {data:a}=await admin.from("assessments").select("id,status,class_id,academic_year_id,term_id,subject_id").eq("id",b.assessment_id).eq("school_id",ctx.schoolId).maybeSingle();if(!a)return NextResponse.json({error:"Assessment not found."},{status:404});if(!a.academic_year_id||!a.class_id)return NextResponse.json({error:"Assign this assessment to an academic year and class before approving it."},{status:400});
+ const {data:a}=await admin.from("assessments").select("id,status,class_id,academic_year_id,term_id,subject_id").eq("id",b.assessment_id).eq("school_id",ctx.schoolId).maybeSingle();if(!a)return NextResponse.json({error:"Assessment not found."},{status:404});if(!a.academic_year_id||!a.class_id||!a.term_id)return NextResponse.json({error:"Assign this assessment to an academic year, term and class before approving it."},{status:400});
  let patch:any={};const now=new Date().toISOString();
  if(action==="approve"&&a.status==="submitted"){
   const [{count:enrolled},{count:scores}]=await Promise.all([admin.from("student_enrollments").select("id",{count:"exact",head:true}).eq("school_id",ctx.schoolId).eq("academic_year_id",a.academic_year_id).eq("class_id",a.class_id).eq("enrollment_status","active"),admin.from("student_scores").select("id",{count:"exact",head:true}).eq("school_id",ctx.schoolId).eq("assessment_id",a.id)]);
