@@ -296,6 +296,8 @@ export type Database = {
       assessments: {
         Row: {
           academic_year_id: string | null
+          approved_at: string | null
+          approved_by: string | null
           assessment_category_id: string | null
           assessment_date: string | null
           assessment_type: string
@@ -306,9 +308,11 @@ export type Database = {
           id: string
           max_score: number
           maximum_score: number | null
+          published_at: string | null
           school_id: string
           status: string
           subject_id: string
+          submitted_at: string | null
           teacher_id: string | null
           term_id: string | null
           title: string
@@ -317,6 +321,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           academic_year_id?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
           assessment_category_id?: string | null
           assessment_date?: string | null
           assessment_type?: string
@@ -327,9 +333,11 @@ export type Database = {
           id?: string
           max_score: number
           maximum_score?: number | null
+          published_at?: string | null
           school_id: string
           status?: string
           subject_id: string
+          submitted_at?: string | null
           teacher_id?: string | null
           term_id?: string | null
           title: string
@@ -337,6 +345,8 @@ export type Database = {
         }
         Update: {
           academic_year_id?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
           assessment_category_id?: string | null
           assessment_date?: string | null
           assessment_type?: string
@@ -347,9 +357,11 @@ export type Database = {
           id?: string
           max_score?: number
           maximum_score?: number | null
+          published_at?: string | null
           school_id?: string
           status?: string
           subject_id?: string
+          submitted_at?: string | null
           teacher_id?: string | null
           term_id?: string | null
           title?: string
