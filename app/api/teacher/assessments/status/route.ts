@@ -8,6 +8,7 @@ export async function PATCH(request:Request){
  const {data:t}=await admin.from("teachers").select("id,status").eq("school_id",ctx.schoolId).eq("profile_id",ctx.user.id).maybeSingle();if(!t||t.status!=="active")return NextResponse.json({error:"Active teacher profile not found."},{status:404});
  const {data:a}=await admin.from("assessments").select("id,status,class_id,academic_year_id,term_id").eq("id",b.assessment_id).eq("school_id",ctx.schoolId).eq("teacher_id",t.id).maybeSingle();
  if(!a||!["draft","completed","returned"].includes(a.status))return NextResponse.json({error:"Assessment cannot be submitted in its current state."},{status:400});
+ if(!a.class_id||!a.academic_year_id||!a.term_id)return NextResponse.json({error:"Assign the assessment to a class, academic year and term before submitting."},{status:400});
  const [{count:enrolledCount},{count:scoreCount}]=await Promise.all([
   admin.from("student_enrollments").select("id",{count:"exact",head:true}).eq("school_id",ctx.schoolId).eq("academic_year_id",a.academic_year_id).eq("class_id",a.class_id).eq("enrollment_status","active"),
   admin.from("student_scores").select("id",{count:"exact",head:true}).eq("school_id",ctx.schoolId).eq("assessment_id",a.id)
