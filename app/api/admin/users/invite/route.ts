@@ -99,12 +99,18 @@ export async function POST(request: Request) {
       if (error) throw error;
     }
 
-    await admin.from("audit_logs").insert({
+    const { error: auditError } = await admin.from("audit_logs").insert({
       school_id: schoolId, user_id: user.id, action: "create", entity_type: "platform_user",
       entity_id: uid, new_values: { email, role, first_name: firstName, last_name: lastName }
     });
+    if (auditError) throw auditError;
     return NextResponse.json({ ok: true, user_id: uid, role, school_id: schoolId, password_change_required: true });
   } catch (e: any) {
+    await admin.from("teachers").delete().eq("profile_id", created.user.id);
+    await admin.from("guardians").delete().eq("profile_id", created.user.id);
+    await admin.from("students").delete().eq("profile_id", created.user.id);
+    await admin.from("user_school_roles").delete().eq("user_id", created.user.id);
+    await admin.from("profiles").delete().eq("id", created.user.id);
     await admin.auth.admin.deleteUser(created.user.id);
     return NextResponse.json({ error: e?.message || "Unable to complete user onboarding." }, { status: 400 });
   }
