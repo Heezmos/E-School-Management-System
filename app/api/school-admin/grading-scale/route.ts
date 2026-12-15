@@ -75,6 +75,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: bandError.message }, { status: 400 });
   }
 
+  const { data: previousDefault } = await admin.from("grading_scales").select("id")
+    .eq("school_id", ctx.schoolId).eq("is_default", true).eq("status", "active").maybeSingle();
   const { error: clearError } = await admin.from("grading_scales").update({ is_default: false })
     .eq("school_id", ctx.schoolId).eq("is_default", true);
   if (clearError) {
@@ -84,8 +86,10 @@ export async function POST(request: Request) {
   const { error: defaultError } = await admin.from("grading_scales").update({ is_default: true })
     .eq("id", scale.id).eq("school_id", ctx.schoolId);
   if (defaultError) {
-    await admin.from("grading_scales").update({ is_default: true })
-      .eq("school_id", ctx.schoolId).eq("status", "active").order("created_at", { ascending: false }).limit(1);
+    if (previousDefault) {
+      await admin.from("grading_scales").update({ is_default: true })
+        .eq("id", previousDefault.id).eq("school_id", ctx.schoolId);
+    }
     await admin.from("grading_scales").delete().eq("id", scale.id).eq("school_id", ctx.schoolId);
     return NextResponse.json({ error: defaultError.message }, { status: 400 });
   }
@@ -108,11 +112,19 @@ export async function PATCH(request: Request) {
   if (!target) return NextResponse.json({ error: "Grading scale not found." }, { status: 404 });
   if (target.status !== "active") return NextResponse.json({ error: "Only active grading scales can be made default." }, { status: 400 });
 
+  const { data: previousDefault } = await admin.from("grading_scales").select("id")
+    .eq("school_id", ctx.schoolId).eq("is_default", true).eq("status", "active").maybeSingle();
   const { error: clearError } = await admin.from("grading_scales").update({ is_default: false })
     .eq("school_id", ctx.schoolId).eq("is_default", true);
   if (clearError) return NextResponse.json({ error: clearError.message }, { status: 400 });
   const { error } = await admin.from("grading_scales").update({ is_default: true })
     .eq("id", scaleId).eq("school_id", ctx.schoolId);
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error) {
+    if (previousDefault) {
+      await admin.from("grading_scales").update({ is_default: true })
+        .eq("id", previousDefault.id).eq("school_id", ctx.schoolId);
+    }
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
   return NextResponse.json({ ok: true });
 }
