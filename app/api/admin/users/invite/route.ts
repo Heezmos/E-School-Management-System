@@ -30,7 +30,9 @@ export async function POST(request: Request) {
   if (role === "teacher" && !String(body.teacher_number || "").trim()) return NextResponse.json({ error: "Teacher number is required." }, { status: 400 });
   if (role === "student" && !String(body.student_number || "").trim()) return NextResponse.json({ error: "Student number is required." }, { status: 400 });
   const admissionDate = String(body.admission_date || "").trim();
+  const admissionNumber = String(body.admission_number || "").trim();
   if (role === "student" && !admissionDate) return NextResponse.json({ error: "Admission date is required for student records." }, { status: 400 });
+  if (role === "student" && !admissionNumber) return NextResponse.json({ error: "Admission number is required for student records." }, { status: 400 });
 
   const admin = createAdminClient();
   const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -55,7 +57,7 @@ export async function POST(request: Request) {
       if (error) throw error;
     }
     if (role === "student") {
-      const { error } = await admin.from("students").insert({ school_id: validSchoolId, profile_id: uid, student_number: String(body.student_number).trim(), admission_number: String(body.admission_number || "").trim() || null, first_name: firstName, middle_name: String(body.middle_name || "").trim() || null, last_name: lastName, date_of_birth: body.date_of_birth || null, gender: body.gender || null, admission_date: admissionDate, status: "active" });
+      const { error } = await admin.from("students").insert({ school_id: validSchoolId, profile_id: uid, student_number: String(body.student_number).trim(), admission_number: admissionNumber, first_name: firstName, middle_name: String(body.middle_name || "").trim() || null, last_name: lastName, date_of_birth: body.date_of_birth || null, gender: body.gender || null, admission_date: admissionDate, status: "active" });
       if (error) throw error;
     }
 
