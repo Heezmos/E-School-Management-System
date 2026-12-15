@@ -8,6 +8,29 @@ export type AppRole =
   | "parent"
   | "student";
 
+type SchoolRole = Exclude<AppRole, "super_admin">;
+type AuthUser = Awaited<ReturnType<typeof requireUser>>["user"];
+
+export type PrimaryRoleContext =
+  | {
+      user: AuthUser;
+      role: "super_admin";
+      schoolId: null;
+      schoolName: string | undefined;
+    }
+  | {
+      user: AuthUser;
+      role: SchoolRole;
+      schoolId: string;
+      schoolName: string | undefined;
+    }
+  | {
+      user: AuthUser;
+      role: undefined;
+      schoolId: undefined;
+      schoolName: undefined;
+    };
+
 const rolePriority: Record<AppRole, number> = {
   super_admin: 0,
   school_admin: 1,
@@ -18,15 +41,20 @@ const rolePriority: Record<AppRole, number> = {
 
 export async function requireUser() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user }
+  } = await supabase.auth.getUser();
+
   if (!user) redirect("/login");
   return { supabase, user };
 }
 
-export async function getPrimaryRole() {
+export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
   const { supabase, user } = await requireUser();
 
-  if (user.user_metadata?.must_change_password === true) redirect("/change-password");
+  if (user.user_metadata?.must_change_password === true) {
+    redirect("/change-password");
+  }
 
   const { data: roles, error } = await supabase
     .from("user_school_roles")
@@ -35,27 +63,48 @@ export async function getPrimaryRole() {
     .eq("is_active", true);
 
   if (error) throw new Error("Unable to resolve account permissions.");
-  if (!roles?.length) return { user, role: undefined, schoolId: undefined, schoolName: undefined };
+  if (!roles?.length) {
+    return { user, role: undefined, schoolId: undefined, schoolName: undefined };
+  }
 
-  const valid = roles.filter((x: any) => Object.prototype.hasOwnProperty.call(rolePriority, x.role));
-  if (!valid.length) return { user, role: undefined, schoolId: undefined, schoolName: undefined };
+  const valid = roles.filter((x: any) =>
+    Object.prototype.hasOwnProperty.call(rolePriority, x.role)
+  );
+  if (!valid.length) {
+    return { user, role: undefined, schoolId: undefined, schoolName: undefined };
+  }
 
   const schoolIds = new Set(valid.map((x: any) => x.school_id).filter(Boolean));
   if (schoolIds.size > 1) {
-    throw new Error("This account has active access to multiple schools. A school-selection workflow is required before access can continue.");
+    throw new Error(
+      "This account has active access to multiple schools. A school-selection workflow is required before access can continue."
+    );
   }
 
   valid.sort((a: any, b: any) => {
-    const p = rolePriority[a.role as AppRole] - rolePriority[b.role as AppRole];
-    return p || String(a.created_at || "").localeCompare(String(b.created_at || ""));
+    const priority = rolePriority[a.role as AppRole] - rolePriority[b.role as AppRole];
+    return priority || String(a.created_at || "").localeCompare(String(b.created_at || ""));
   });
-  const primary: any = valid[0];
+
+  const primary = valid[0];
+  const schoolName = (primary.schools?.name as string | null | undefined) ?? undefined;
+
+  if (primary.role === "super_admin") {
+    return { user, role: "super_admin", schoolId: null, schoolName };
+  }
+
+  const schoolId = primary.school_id as string | null | undefined;
+  if (!schoolId) {
+    throw new Error(
+      "This school account has no active school assignment. Contact the platform administrator."
+    );
+  }
 
   return {
     user,
-    role: primary.role as AppRole,
-    schoolId: primary.school_id as string | null | undefined,
-    schoolName: primary.schools?.name as string | undefined
+    role: primary.role as SchoolRole,
+    schoolId,
+    schoolName
   };
 }
 
