@@ -85,6 +85,5 @@ export async function DELETE(req: Request) {
     entity_type: "school_calendar_event", entity_id: event.id,
     old_values: { title: event.title }
   });
-  if (auditError) return NextResponse.json({ error: auditError.message }, { status: 400 });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, audit_warning: auditError?.message || null });
 }
