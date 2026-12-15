@@ -28,10 +28,10 @@ export async function POST(request: Request) {
   const firstName = String(body.first_name || "").trim();
   const lastName = String(body.last_name || "").trim();
   const studentNumber = String(body.student_number || "").trim();
-  const admissionNumber = String(body.admission_number || "").trim() || null;
+  const admissionNumber = String(body.admission_number || "").trim() || String(body.student_number || "").trim();
   const dateOfBirth = body.date_of_birth ? String(body.date_of_birth) : null;
   const admissionDate = body.admission_date ? String(body.admission_date) : null;
-  if (!firstName || !lastName || !studentNumber ||
+  if (!firstName || !lastName || !studentNumber || !admissionNumber ||
       firstName.length > 100 || lastName.length > 100 ||
       studentNumber.length > 60 || (admissionNumber && admissionNumber.length > 60)) {
     return NextResponse.json({ error: "Valid first name, last name and student number are required." }, { status: 400 });
