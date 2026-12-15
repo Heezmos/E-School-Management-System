@@ -23,7 +23,13 @@ export async function requireUser() {
   return { supabase, user };
 }
 
-export async function getPrimaryRole() {
+type AuthUser = Awaited<ReturnType<typeof requireUser>>["user"];
+type PrimaryRoleContext =
+  | { user: AuthUser; role: "super_admin"; schoolId: null; schoolName: undefined }
+  | { user: AuthUser; role: Exclude<AppRole, "super_admin">; schoolId: string; schoolName: string | undefined }
+  | { user: AuthUser; role: undefined; schoolId: undefined; schoolName: undefined };
+
+export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
   const { supabase, user } = await requireUser();
 
   if (user.user_metadata?.must_change_password === true) {
@@ -65,7 +71,12 @@ export async function getPrimaryRole() {
     };
   }
 
-  if (validRoles.length === 0) {
+  const schoolRoles = validRoles.filter(
+    (item): item is typeof item & { role: Exclude<AppRole, "super_admin">; school_id: string } =>
+      item.role !== "super_admin" && typeof item.school_id === "string"
+  );
+
+  if (schoolRoles.length === 0) {
     return {
       user,
       role: undefined,
@@ -75,9 +86,7 @@ export async function getPrimaryRole() {
   }
 
   const schoolIds = new Set(
-    validRoles.map((item) => item.school_id).filter(
-      (schoolId): schoolId is string => Boolean(schoolId)
-    )
+    schoolRoles.map((item) => item.school_id)
   );
 
   if (schoolIds.size > 1) {
@@ -86,12 +95,12 @@ export async function getPrimaryRole() {
     );
   }
 
-  const ordered = [...validRoles].sort((a, b) => {
+  const ordered = [...schoolRoles].sort((a, b) => {
     const priority = rolePriority[a.role] - rolePriority[b.role];
     return priority || String(a.created_at ?? "").localeCompare(String(b.created_at ?? ""));
   });
   const primary = ordered[0];
-  const schoolId = primary.school_id;
+  const schoolId: string = primary.school_id;
 
   let schoolName: string | undefined;
   if (schoolId) {
