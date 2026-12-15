@@ -46,19 +46,19 @@ export async function POST(request: Request) {
     await admin.from("profiles").upsert({ id: uid, first_name: firstName, last_name: lastName, email, phone: String(body.phone || "").trim() || null, is_active: true });
 
     if (role === "teacher") {
-      const { error } = await admin.from("teachers").insert({ school_id: schoolId, profile_id: uid, first_name: firstName, last_name: lastName, teacher_number: String(body.teacher_number).trim(), employment_status: "active", hire_date: body.hire_date || null, specialization: String(body.specialization || "").trim() || null });
+      const { error } = await admin.from("teachers").insert({ school_id: validSchoolId, profile_id: uid, first_name: firstName, last_name: lastName, teacher_number: String(body.teacher_number).trim(), employment_status: "active", hire_date: body.hire_date || null, specialization: String(body.specialization || "").trim() || null });
       if (error) throw error;
     }
     if (role === "parent") {
-      const { error } = await admin.from("guardians").insert({ school_id: schoolId, profile_id: uid, first_name: firstName, last_name: lastName, occupation: String(body.occupation || "").trim() || null, address: String(body.address || "").trim() || null });
+      const { error } = await admin.from("guardians").insert({ school_id: validSchoolId, profile_id: uid, first_name: firstName, last_name: lastName, occupation: String(body.occupation || "").trim() || null, address: String(body.address || "").trim() || null });
       if (error) throw error;
     }
     if (role === "student") {
-      const { error } = await admin.from("students").insert({ school_id: schoolId, profile_id: uid, student_number: String(body.student_number).trim(), admission_number: String(body.admission_number || "").trim() || null, first_name: firstName, middle_name: String(body.middle_name || "").trim() || null, last_name: lastName, date_of_birth: body.date_of_birth || null, gender: body.gender || null, admission_date: body.admission_date || null, status: "active" });
+      const { error } = await admin.from("students").insert({ school_id: validSchoolId, profile_id: uid, student_number: String(body.student_number).trim(), admission_number: String(body.admission_number || "").trim() || null, first_name: firstName, middle_name: String(body.middle_name || "").trim() || null, last_name: lastName, date_of_birth: body.date_of_birth || null, gender: body.gender || null, admission_date: body.admission_date || null, status: "active" });
       if (error) throw error;
     }
 
-    await admin.from("audit_logs").insert({ school_id: schoolId, user_id: user.id, action: "create", entity_type: "platform_user", entity_id: uid, new_values: { email, role, first_name: firstName, last_name: lastName } });
+    await admin.from("audit_logs").insert({ school_id: validSchoolId, user_id: user.id, action: "create", entity_type: "platform_user", entity_id: uid, new_values: { email, role, first_name: firstName, last_name: lastName } });
     return NextResponse.json({ ok: true, user_id: uid, role, school_id: validSchoolId, password_change_required: true });
   } catch (e:any) {
     await admin.auth.admin.deleteUser(created.user.id);
