@@ -1,7 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 
 export type AppRole =
   | "super_admin"
@@ -14,24 +13,9 @@ type SchoolRole = Exclude<AppRole, "super_admin">;
 type AuthUser = Awaited<ReturnType<typeof requireUser>>["user"];
 
 export type PrimaryRoleContext =
-  | {
-      user: AuthUser;
-      role: "super_admin";
-      schoolId: null;
-      schoolName: string | undefined;
-    }
-  | {
-      user: AuthUser;
-      role: SchoolRole;
-      schoolId: string;
-      schoolName: string | undefined;
-    }
-  | {
-      user: AuthUser;
-      role: undefined;
-      schoolId: undefined;
-      schoolName: undefined;
-    };
+  | { user: AuthUser; role: "super_admin"; schoolId: null; schoolName: string | undefined }
+  | { user: AuthUser; role: SchoolRole; schoolId: string; schoolName: string | undefined }
+  | { user: AuthUser; role: undefined; schoolId: undefined; schoolName: undefined };
 
 const rolePriority: Record<AppRole, number> = {
   super_admin: 0,
@@ -43,33 +27,34 @@ const rolePriority: Record<AppRole, number> = {
 
 export async function requireUser() {
   const supabase = await createClient();
-  const {
-    data: { user }
-  } = await supabase.auth.getUser();
-
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error) {
+    console.error("E-School session verification failed.", {
+      code: error.code, message: error.message, status: error.status
+    });
+  }
   if (!user) redirect("/login");
   return { supabase, user };
 }
 
 export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
-  const { user } = await requireUser();
+  const { supabase, user } = await requireUser();
 
   if (user.user_metadata?.must_change_password === true) {
     redirect("/change-password");
   }
 
-  // Auth is verified with the user's cookie first. Read only that verified
-  // user's memberships through the server-only client so role resolution
-  // does not depend on PostgREST browser-role grants or RLS policy behavior.
-  const admin = createAdminClient();
-  const { data: roles, error } = await admin
+  // Keep this lookup on the authenticated user's session. Avoid a privileged
+  // service-key dependency and avoid an embedded schools join while resolving
+  // the primary role; the role table's RLS policy scopes rows to this user.
+  const { data: roles, error } = await supabase
     .from("user_school_roles")
-    .select("role, school_id, created_at, schools(name)")
+    .select("role, school_id, created_at")
     .eq("user_id", user.id)
     .eq("is_active", true);
 
   if (error) {
-    console.error("E-School privileged role lookup failed.", {
+    console.error("E-School role lookup failed.", {
       code: error.code,
       message: error.message,
       details: error.details,
@@ -78,6 +63,7 @@ export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
     });
     throw new Error("Unable to resolve account permissions.");
   }
+
   if (!roles?.length) {
     return { user, role: undefined, schoolId: undefined, schoolName: undefined };
   }
@@ -91,12 +77,7 @@ export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
 
   const platformRole = valid.find((x: any) => x.role === "super_admin");
   if (platformRole) {
-    return {
-      user,
-      role: "super_admin",
-      schoolId: null,
-      schoolName: (platformRole.schools?.name as string | null | undefined) ?? undefined
-    };
+    return { user, role: "super_admin", schoolId: null, schoolName: undefined };
   }
 
   const schoolIds = new Set(valid.map((x: any) => x.school_id).filter(Boolean));
@@ -112,8 +93,6 @@ export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
   });
 
   const primary = valid[0];
-  const schoolName = (primary.schools?.name as string | null | undefined) ?? undefined;
-
   const schoolId = primary.school_id as string | null | undefined;
   if (!schoolId) {
     throw new Error(
@@ -121,11 +100,27 @@ export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
     );
   }
 
+  const { data: school, error: schoolError } = await supabase
+    .from("schools")
+    .select("name")
+    .eq("id", schoolId)
+    .maybeSingle();
+
+  if (schoolError) {
+    console.error("E-School school-name lookup failed.", {
+      code: schoolError.code,
+      message: schoolError.message,
+      details: schoolError.details,
+      hint: schoolError.hint,
+      status: schoolError.status
+    });
+  }
+
   return {
     user,
     role: primary.role as SchoolRole,
     schoolId,
-    schoolName
+    schoolName: school?.name ?? undefined
   };
 }
 
