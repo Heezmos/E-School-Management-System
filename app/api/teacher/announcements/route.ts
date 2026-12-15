@@ -60,5 +60,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: notificationError.message }, { status: 400 });
   }
 
+  const { error: auditError } = await admin.from("audit_logs").insert({
+    school_id: ctx.schoolId,
+    user_id: ctx.user.id,
+    action: "publish_class_announcement",
+    entity_type: "announcement",
+    entity_id: announcement.id,
+    new_values: { title, class_id: body.class_id, audience_scope: "class" },
+    metadata: { priority: body.priority || "normal", recipients: recipients.length }
+  });
+  if (auditError) {
+    await admin.from("announcements").delete().eq("id", announcement.id).eq("school_id", ctx.schoolId);
+    return NextResponse.json({ error: auditError.message }, { status: 400 });
+  }
   return NextResponse.json({ ok: true, recipients: recipients.length });
 }
