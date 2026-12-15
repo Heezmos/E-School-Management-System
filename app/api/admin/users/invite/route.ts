@@ -91,7 +91,7 @@ export async function POST(request: Request) {
       const { error } = await admin.from("students").insert({
         school_id: schoolId, profile_id: uid,
         student_number: String(body.student_number).trim(),
-        admission_number: String(body.admission_number || "").trim() || null,
+        admission_number: String(body.admission_number || body.student_number).trim(),
         first_name: firstName, middle_name: String(body.middle_name || "").trim() || null,
         last_name: lastName, date_of_birth: body.date_of_birth || null,
         gender: body.gender || null, admission_date: body.admission_date || null, status: "active"
