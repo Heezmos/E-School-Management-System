@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("class_timetable_entries").insert({
+  const { data: entry, error } = await supabase.from("class_timetable_entries").insert({
     school_id: ctx.schoolId,
     academic_year_id: body.academic_year_id,
     term_id: body.term_id || null,
@@ -56,9 +56,18 @@ export async function POST(req: Request) {
     room: String(body.room || "").trim() || null,
     created_by: ctx.user.id,
     status: "active"
+  }).select("id").single();
+  if (error || !entry) return NextResponse.json({ error: error?.message || "Unable to create timetable entry." }, { status: 400 });
+  const { error: auditError } = await admin.from("audit_logs").insert({
+    school_id: ctx.schoolId, user_id: ctx.user.id, action: "create_timetable_entry",
+    entity_type: "class_timetable_entry", entity_id: entry.id,
+    new_values: { class_id: body.class_id, subject_id: body.subject_id, teacher_id: body.teacher_id || null, day_of_week: day, start_time: startTime, end_time: endTime }
   });
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ ok: true });
+  if (auditError) {
+    await admin.from("class_timetable_entries").delete().eq("id", entry.id).eq("school_id", ctx.schoolId);
+    return NextResponse.json({ error: auditError.message }, { status: 400 });
+  }
+  return NextResponse.json({ ok: true, id: entry.id });
 }
 
 export async function DELETE(req: Request) {
@@ -68,9 +77,19 @@ export async function DELETE(req: Request) {
   }
   const body = await req.json();
   if (!body.id) return NextResponse.json({ error: "Timetable entry is required." }, { status: 400 });
+  const admin = createAdminClient();
+  const { data: entry } = await admin.from("class_timetable_entries").select("id,class_id,subject_id,day_of_week,start_time,end_time")
+    .eq("id", body.id).eq("school_id", ctx.schoolId).maybeSingle();
+  if (!entry) return NextResponse.json({ error: "Timetable entry not found." }, { status: 404 });
   const supabase = await createClient();
   const { error } = await supabase.from("class_timetable_entries").delete()
     .eq("id", body.id).eq("school_id", ctx.schoolId);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  const { error: auditError } = await admin.from("audit_logs").insert({
+    school_id: ctx.schoolId, user_id: ctx.user.id, action: "delete_timetable_entry",
+    entity_type: "class_timetable_entry", entity_id: entry.id,
+    old_values: { class_id: entry.class_id, subject_id: entry.subject_id, day_of_week: entry.day_of_week, start_time: entry.start_time, end_time: entry.end_time }
+  });
+  if (auditError) return NextResponse.json({ error: auditError.message }, { status: 400 });
   return NextResponse.json({ ok: true });
 }
