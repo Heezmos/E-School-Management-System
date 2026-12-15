@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type AppRole =
   | "super_admin"
@@ -51,23 +52,24 @@ export async function requireUser() {
 }
 
 export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
-  const { supabase, user } = await requireUser();
+  const { user } = await requireUser();
 
   if (user.user_metadata?.must_change_password === true) {
     redirect("/change-password");
   }
 
-  const { data: roles, error } = await supabase
+  // Auth is verified with the user's cookie first. Read only that verified
+  // user's memberships through the server-only client so role resolution
+  // does not depend on PostgREST browser-role grants or RLS policy behavior.
+  const admin = createAdminClient();
+  const { data: roles, error } = await admin
     .from("user_school_roles")
     .select("role, school_id, created_at, schools(name)")
     .eq("user_id", user.id)
     .eq("is_active", true);
 
   if (error) {
-    // Keep the browser-facing error generic, but retain the PostgREST
-    // diagnostic in server logs so schema, permission, and relationship
-    // failures can be distinguished safely.
-    console.error("E-School role lookup failed.", {
+    console.error("E-School privileged role lookup failed.", {
       code: error.code,
       message: error.message,
       details: error.details,
