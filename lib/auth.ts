@@ -63,7 +63,19 @@ export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
     .eq("user_id", user.id)
     .eq("is_active", true);
 
-  if (error) throw new Error("Unable to resolve account permissions.");
+  if (error) {
+    // Keep the browser-facing error generic, but retain the PostgREST
+    // diagnostic in server logs so schema, permission, and relationship
+    // failures can be distinguished safely.
+    console.error("E-School role lookup failed.", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      status: error.status
+    });
+    throw new Error("Unable to resolve account permissions.");
+  }
   if (!roles?.length) {
     return { user, role: undefined, schoolId: undefined, schoolName: undefined };
   }
