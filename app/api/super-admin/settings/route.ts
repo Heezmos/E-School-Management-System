@@ -1,3 +1,50 @@
-import{NextResponse}from"next/server";import{getPrimaryRole}from"@/lib/auth";import{createClient}from"@/lib/supabase/server";
-const allowed:Record<string,string[]>={general:['platform_name','support_email','default_country'],onboarding:['school_application_enabled','require_application_approval'],subscriptions:['default_trial_days','subscription_grace_days'],academics:['pass_mark','attendance_risk_threshold','assessment_reminder_days','require_result_approval'],security:['session_timeout_minutes','force_first_login_password_change','maintenance_mode'],notifications:['email_notifications'],support:['support_sla_hours']};
-export async function PATCH(req:Request){const ctx=await getPrimaryRole();if(ctx.role!=="super_admin")return NextResponse.json({error:'Super Admin access required.'},{status:403});const b=await req.json();if(!allowed[b.category])return NextResponse.json({error:'Invalid settings category.'},{status:400});const s=await createClient();let refreshReminders=false;for(const key of allowed[b.category]){if(!(key in(b.values||{})))continue;let value:any=b.values[key];if(['default_trial_days','subscription_grace_days','pass_mark','attendance_risk_threshold','session_timeout_minutes','support_sla_hours'].includes(key)){value=Number(value);if(!Number.isFinite(value)||value<0)return NextResponse.json({error:`Invalid value for ${key}.`},{status:400})}if(key==='assessment_reminder_days'){const days=String(value||'').split(',').map(x=>Number(x.trim())).filter(x=>Number.isInteger(x)&&x>=0&&x<=365);if(!days.length)return NextResponse.json({error:'Enter one or more reminder days, for example 7, 1.'},{status:400});value=[...new Set(days)].sort((a,b)=>b-a);refreshReminders=true}if(['school_application_enabled','require_application_approval','require_result_approval','force_first_login_password_change','maintenance_mode','email_notifications'].includes(key))value=value===true||value==='true';const{error}=await s.from('platform_settings').update({value,updated_by:ctx.user.id,updated_at:new Date().toISOString()}).eq('setting_key',key);if(error)return NextResponse.json({error:error.message},{status:400})}if(refreshReminders){const{error}=await s.rpc('refresh_assessment_reminders');if(error)return NextResponse.json({error:`Settings saved, but reminders could not be refreshed: ${error.message}`},{status:400})}return NextResponse.json({ok:true})}
+import { NextResponse } from "next/server";
+import { getPrimaryRole } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+const allowed: Record<string, string[]> = {
+  general: ["platform_name", "support_email", "default_country"],
+  onboarding: ["school_application_enabled"],
+  academics: ["pass_mark", "attendance_risk_threshold"]
+};
+
+export async function PATCH(req: Request) {
+  const ctx = await getPrimaryRole();
+  if (ctx.role !== "super_admin") {
+    return NextResponse.json({ error: "Super Admin access required." }, { status: 403 });
+  }
+
+  const body = await req.json();
+  const keys = allowed[body.category];
+  if (!keys) return NextResponse.json({ error: "Invalid settings category." }, { status: 400 });
+
+  const admin = createAdminClient();
+  for (const key of keys) {
+    if (!(key in (body.values || {}))) continue;
+    let value: unknown = body.values[key];
+
+    if (key === "pass_mark" || key === "attendance_risk_threshold") {
+      value = Number(value);
+      if (!Number.isFinite(value) || Number(value) < 0 || Number(value) > 100) {
+        return NextResponse.json({ error: `Enter a percentage between 0 and 100 for ${key}.` }, { status: 400 });
+      }
+    } else if (key === "school_application_enabled") {
+      value = value === true || value === "true";
+    } else {
+      value = String(value ?? "").trim();
+      if (key === "platform_name" && !value) {
+        return NextResponse.json({ error: "Platform name cannot be empty." }, { status: 400 });
+      }
+      if (key === "support_email" && value && !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(String(value))) {
+        return NextResponse.json({ error: "Enter a valid support email address." }, { status: 400 });
+      }
+    }
+
+    const { error } = await admin.from("platform_settings").update({
+      value, updated_by: ctx.user.id, updated_at: new Date().toISOString()
+    }).eq("setting_key", key);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+
+  return NextResponse.json({ ok: true });
+}
