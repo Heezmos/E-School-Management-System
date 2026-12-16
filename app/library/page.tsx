@@ -29,6 +29,9 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     db.from("library_resources").select("subject").eq("status","published").order("subject").limit(250)
   ]);
   const savedIds = new Set((saved||[]).map((x:any)=>x.resource_id));
+  const pageSize = 24;
+  const requestedPage = Number.parseInt(params.page || "1", 10);
+  const pageNumber = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
   const cleanQ = (params.q||"").replace(/[^a-zA-Z0-9\s-]/g," ").trim().slice(0,100);
   let query = db.from("library_resources").select("*",{count:"exact"}).eq("status","published");
   if (params.sort === "title") query = query.order("title",{ascending:true});
