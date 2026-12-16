@@ -18,8 +18,11 @@ export async function GET(request: Request) {
       !resource.rights_evidence || !resource.rights_reviewed_at) {
     return NextResponse.json({ error: "This resource is not available for download." }, { status: 404 });
   }
-  if (resource.school_id && (ctx.role === "super_admin" ? false : ctx.schoolId !== resource.school_id)) {
+  if (resource.school_id && ctx.role !== "super_admin" && ctx.schoolId !== resource.school_id) {
     return NextResponse.json({ error: "This resource is not available to your school." }, { status: 403 });
+  }
+  if (resource.access_level === "institutional" && (!resource.school_id || (ctx.role !== "super_admin" && ctx.schoolId !== resource.school_id))) {
+    return NextResponse.json({ error: "Institutional resources are restricted to their owning school." }, { status: 403 });
   }
   const { data, error: signedError } = await supabase.storage.from("eschool-library")
     .createSignedUrl(resource.storage_path, 60, { download: resource.file_name || true });
