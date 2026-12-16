@@ -58,7 +58,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sc
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
-  const profileUpdates: Record<string, unknown> = {};
+  const profileUpdates: { first_name?: string; last_name?: string; email?: string } = {};
   if (firstName !== undefined) profileUpdates.first_name = firstName;
   if (lastName !== undefined) profileUpdates.last_name = lastName;
   if (email !== undefined) profileUpdates.email = email;
