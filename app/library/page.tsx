@@ -98,7 +98,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
             </div>
             <div className="p-5"><p className="text-[10px] font-semibold uppercase tracking-[.16em] text-[#9a8960]">{r.subject||"General learning"} {r.publication_year?"· "+r.publication_year:""}</p><h3 className="mt-2 line-clamp-2 min-h-12 text-base font-semibold leading-6 text-[#203c2d] group-hover:text-[#54805d]">{r.title}</h3><p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-[#849087]">{r.abstract||"Explore this resource and its learning details."}</p><div className="mt-4 flex items-center justify-between border-t border-[#edf1eb] pt-3"><span className="text-[11px] text-[#849087]">{r.publisher||r.language||"E-School collection"}</span><span className="text-xs font-bold text-[#376749]">View resource →</span></div></div>
           </Link>
-          <div className="flex items-center justify-between border-t border-[#edf1eb] px-5 py-3"><span className="text-[10px] font-semibold text-[#849087]">{manager?statuses[r.status]||r.status:"Learning resource"}</span><form action={toggleSavedLibraryResource}><input type="hidden" name="resource_id" value={r.id}/><button className="text-xs font-semibold text-[#477653]">{savedIds.has(r.id)?"♥ Saved":"♡ Save for later"}</button></form></div>
+          <div className="flex items-center justify-between border-t border-[#edf1eb] px-5 py-3"><span className="text-[10px] font-semibold text-[#849087]">"Learning resource"</span><form action={toggleSavedLibraryResource}><input type="hidden" name="resource_id" value={r.id}/><button className="text-xs font-semibold text-[#477653]">{savedIds.has(r.id)?"♥ Saved":"♡ Save for later"}</button></form></div>
 
         </article>)}
         {!error&&!resources?.length?<div className="col-span-full rounded-2xl border border-dashed border-[#d8e4d8] bg-white px-6 py-16 text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#edf4eb] text-2xl text-[#54785b]">⌑</div><h3 className="mt-4 text-lg font-semibold text-[#294b35]">Your next discovery starts here</h3><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#87948a]">Books, examination papers, research and course materials will appear in this collection as they are approved and added.</p>{params.saved==="1"?<Link href="/library" className="mt-5 inline-flex rounded-full bg-[#1c4935] px-5 py-2.5 text-xs font-bold text-white">Explore all resources</Link>:null}</div>:null}
@@ -113,6 +113,3 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   return <DashboardShell schoolName={ctx.schoolName||"Platform Control Center"} roleLabel={roleLabel} title="Digital Library" subtitle="Learning and research resources within E-School" nav={nav}>{content}</DashboardShell>;
 }
 
-function StatusForm({id,status,label}:{id:string;status:string;label:string}) {
-  return <form action={updateLibraryStatus}><input type="hidden" name="resource_id" value={id}/><input type="hidden" name="status" value={status}/><button className="rounded-lg border border-[#dce8dc] px-3 py-2 text-[11px] font-bold text-[#356b47]">{label}</button></form>;
-}
