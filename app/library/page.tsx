@@ -18,7 +18,7 @@ const accents: Record<string,string> = {
 };
 const symbols: Record<string,string> = {textbook:"▤",journal_article:"⌕",past_paper:"▧",thesis:"✳",report:"▥",lecture_notes:"✎",ebook:"▣",course_material:"▤",other:"◈"};
 
-export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ q?:string; type?:string; subject?:string; saved?:string; success?:string; error?:string }> }) {
+export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ q?:string; type?:string; subject?:string; saved?:string; sort?:string; success?:string; error?:string }> }) {
   const params = await searchParams;
   const ctx = await getPrimaryRole();
   if (!ctx.role) redirect("/no-role");
@@ -30,15 +30,19 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   ]);
   const savedIds = new Set((saved||[]).map((x:any)=>x.resource_id));
   const cleanQ = (params.q||"").replace(/[^a-zA-Z0-9\s-]/g," ").trim().slice(0,100);
-  let query = db.from("library_resources").select("*").eq("status","published").order("updated_at",{ascending:false}).limit(120);
-  if (cleanQ) query = query.or(`title.ilike.%${cleanQ}%,subject.ilike.%${cleanQ}%,abstract.ilike.%${cleanQ}%`);
+  let query = db.from("library_resources").select("*",{count:"exact"}).eq("status","published");
+  if (params.sort === "title") query = query.order("title",{ascending:true});
+  else if (params.sort === "oldest") query = query.order("created_at",{ascending:true});
+  else query = query.order("updated_at",{ascending:false});
+  query = query.limit(120);
+  if (cleanQ) query = query.or(`title.ilike.%${cleanQ}%,subject.ilike.%${cleanQ}%,abstract.ilike.%${cleanQ}%,publisher.ilike.%${cleanQ}%`);
   if (params.type && types[params.type]) query = query.eq("resource_type",params.type);
   if (params.subject) query = query.ilike("subject",`%${params.subject.replace(/[%,_]/g," ").slice(0,80)}%`);
   if (params.saved === "1") query = savedIds.size ? query.in("id",[...savedIds]) : query.eq("id","00000000-0000-0000-0000-000000000000");
-  const {data:resources,error} = await query;
+  const {data:resources,error,count} = await query;
   const manager = ctx.role==="super_admin" || ctx.role==="school_admin";
   const subjects = Array.from(new Set((allSubjects||[]).map((x:any)=>x.subject).filter((x:any)=>typeof x==="string"&&x.trim()))).slice(0,12) as string[];
-  const total = resources?.length||0;
+  const total = count ?? resources?.length ?? 0;
   const nav = ctx.role==="school_admin"
     ? ["Dashboard","School Setup","User Management","Teachers","Students","Parents & Guardians","Classes","Subjects","Assessments","Attendance","Results & Reports","Analytics","Library","Help & Support"]
     : ctx.role==="teacher" ? ["Dashboard","My Classes","Assessments","Scores","Attendance","Student Feedback","Analytics","Announcements","Library"]
@@ -84,6 +88,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       <div className="flex flex-wrap gap-2"><Link href="/library" className={`rounded-full px-3.5 py-2 text-xs font-semibold ${!params.type?"bg-[#e9efe6] text-[#34583d]":"border border-[#e3e7df] bg-white text-[#6b796e]"}`}>All materials</Link>{Object.entries(types).map(([v,l])=><Link key={v} href={`/library?type=${v}`} className={`rounded-full px-3.5 py-2 text-xs font-semibold ${params.type===v?"bg-[#e9efe6] text-[#34583d]":"border border-[#e3e7df] bg-white text-[#6b796e]"}`}>{l}</Link>)}</div>
       {subjects.length>0?<div className="flex flex-wrap gap-2">{subjects.map(s=><Link key={s} href={`/library?subject=${encodeURIComponent(s)}`} className={`rounded-lg px-3 py-2 text-[11px] ${params.subject===s?"bg-[#e7eee5] text-[#34583d]":"bg-[#f3f4ef] text-[#718073] hover:bg-[#e9eee5]"}`}>{s}</Link>)}</div>:null}
       {error?<div className="rounded-2xl border border-[#eadfc8] bg-[#fffaf0] p-6 text-sm text-[#805d2c]"><p className="font-semibold">The catalogue database is not available.</p><p className="mt-1 leading-6">The Library interface is ready, but its database setup must be completed before resources can be displayed.</p></div>:null}
+      <form action="/library" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e6e9e1] bg-white px-4 py-3"><input type="hidden" name="q" value={params.q||""}/><input type="hidden" name="type" value={params.type||""}/><input type="hidden" name="subject" value={params.subject||""}/><input type="hidden" name="saved" value={params.saved||""}/><label className="text-xs font-semibold text-[#68786b]" htmlFor="library-sort">Sort catalogue</label><select id="library-sort" name="sort" defaultValue={params.sort||"newest"} className="rounded-lg border border-[#dfe5dc] bg-[#fbfcf8] px-3 py-2 text-xs text-[#425747]"><option value="newest">Recently added</option><option value="title">Title A–Z</option><option value="oldest">Oldest added</option></select><button className="rounded-lg bg-[#edf2e9] px-4 py-2 text-xs font-bold text-[#34583d]">Apply</button></form>
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {(resources||[]).map((r:any)=><article key={r.id} className="group overflow-hidden rounded-2xl border border-[#e6e9e1] bg-white transition duration-200 hover:-translate-y-1 hover:border-[#cbd8c8] hover:shadow-[0_14px_32px_rgba(37,67,45,.08)]">
           <Link href={`/library/${r.id}`} className="block">
