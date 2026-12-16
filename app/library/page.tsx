@@ -11,7 +11,7 @@ const types: Record<string,string> = {
 };
 const statuses: Record<string,string> = { draft:"Draft", in_review:"In review", published:"Published", archived:"Archived" };
 
-export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ q?:string; type?:string; success?:string; error?:string }> }) {
+export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ q?:string; type?:string; subject?:string; saved?:string; success?:string; error?:string }> }) {
   const params = await searchParams;
   const ctx = await getPrimaryRole();
   if (!ctx.role) redirect("/no-role");
@@ -20,7 +20,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   let query = db.from("library_resources").select("*").order("updated_at",{ascending:false}).limit(100);
   if (ctx.role !== "super_admin") query = query.or(`school_id.is.null,school_id.eq.${ctx.schoolId}`);
   if (params.q) query = query.or(`title.ilike.%${params.q.replace(/[,%()]/g," ")}%,subject.ilike.%${params.q.replace(/[,%()]/g," ")}%`);
-  if (params.type) query = query.eq("resource_type",params.type);
+  if (params.type) query = query.eq("resource_type",params.type);\n  if (params.subject) query = query.ilike("subject",`%${params.subject.replace(/[%,_]/g," ")}%`);\n  if (params.saved === "1") query = saved?.length ? query.in("id", saved.map((x:any)=>x.resource_id)) : query.eq("id","00000000-0000-0000-0000-000000000000");
   const { data: resources, error } = await query;
   const { data: saved } = await db.from("library_saved_resources").select("resource_id").eq("user_id",ctx.user.id);
   const savedIds = new Set((saved||[]).map((x:any)=>x.resource_id));
@@ -41,7 +41,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#66806d]">E-School learning resources</p><h1 className="mt-2 text-3xl font-bold text-[#183b2c]">Digital Library</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#6d7c70]">Discover textbooks, past papers, research, course materials and approved digital resources in one school library.</p></div>
         <div className="rounded-xl bg-[#edf4ed] px-4 py-3 text-sm font-semibold text-[#356b47]">{resources?.length ?? 0} resources</div>
       </div>
-      <form action="/library" className="mt-5 grid gap-3 sm:grid-cols-[1fr_220px_auto]">
+      <div className="mt-5 flex flex-wrap items-center gap-2"><Link href="/library" className="rounded-full bg-[#edf4ed] px-3 py-2 text-xs font-bold text-[#356b47]">All resources</Link><Link href="/library?saved=1" className="rounded-full border border-[#dfe7df] px-3 py-2 text-xs font-bold text-[#617568]">My saved resources</Link></div><form action="/library" className="mt-3 grid gap-3 sm:grid-cols-[1fr_220px_auto]">
         <input name="q" defaultValue={params.q||""} placeholder="Search titles and subjects…" className="rounded-xl border border-[#dfe7df] px-4 py-3 text-sm outline-none focus:border-[#75a486]"/>
         <select name="type" defaultValue={params.type||""} className="rounded-xl border border-[#dfe7df] bg-white px-3 py-3 text-sm"><option value="">All resource types</option>{Object.entries(types).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
         <button className="rounded-xl bg-[#174b3a] px-5 py-3 text-sm font-bold text-white">Search library</button>
@@ -53,7 +53,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {(resources||[]).map((r:any)=><article key={r.id} className="rounded-2xl border border-[#e5ebe4] bg-white p-5 shadow-[0_3px_14px_rgba(27,55,36,.035)]">
         <div className="flex items-center justify-between gap-2"><span className="rounded-full bg-[#edf4ed] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#397653]">{types[r.resource_type]||"Resource"}</span><span className="text-[10px] text-[#879288]">{r.school_id?"School resource":"Platform resource"}</span></div>
-        <h2 className="mt-4 text-lg font-bold leading-snug text-[#20372a]">{r.title}</h2><p className="mt-1 text-xs font-semibold text-[#66806d]">{r.subject}{r.publication_year?" · "+r.publication_year:""}</p>
+        <h2 className="mt-4 text-lg font-bold leading-snug text-[#20372a]"><Link href={`/library/${r.id}`} className="hover:text-[#397653]">{r.title}</Link></h2><p className="mt-1 text-xs font-semibold text-[#66806d]">{r.subject}{r.publication_year?" · "+r.publication_year:""}</p>
         <p className="mt-3 line-clamp-3 text-sm leading-6 text-[#718075]">{r.abstract||"No description provided."}</p>
         <div className="mt-4 flex flex-wrap gap-2 text-[10px] text-[#879288]"><span>{r.language||"English"}</span>{r.level?<span>· {r.level}</span>:null}{r.publisher?<span>· {r.publisher}</span>:null}</div>
         <div className="mt-4 flex items-center justify-between border-t border-[#edf0eb] pt-3"><span className="text-[10px] font-semibold capitalize text-[#758477]">{manager?statuses[r.status]||r.status:"Available resource"}</span><form action={toggleSavedLibraryResource}><input type="hidden" name="resource_id" value={r.id}/><button className="text-xs font-bold text-[#397653]">{savedIds.has(r.id)?"Remove saved":"Save resource"}</button></form>
