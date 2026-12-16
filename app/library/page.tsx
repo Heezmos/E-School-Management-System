@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import DashboardShell from "@/components/DashboardShell";
 import PremiumShell from "@/components/PremiumShell";
@@ -20,7 +21,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   let query = db.from("library_resources").select("*").order("updated_at",{ascending:false}).limit(100);
   if (ctx.role !== "super_admin") query = query.or(`school_id.is.null,school_id.eq.${ctx.schoolId}`);
   if (params.q) query = query.or(`title.ilike.%${params.q.replace(/[,%()]/g," ")}%,subject.ilike.%${params.q.replace(/[,%()]/g," ")}%`);
-  if (params.type) query = query.eq("resource_type",params.type);\n  if (params.subject) query = query.ilike("subject",`%${params.subject.replace(/[%,_]/g," ")}%`);\n  if (params.saved === "1") query = saved?.length ? query.in("id", saved.map((x:any)=>x.resource_id)) : query.eq("id","00000000-0000-0000-0000-000000000000");
+  if (params.type) query = query.eq("resource_type",params.type);\n  if (params.subject) query = query.ilike("subject",`%${params.subject.replace(/[%,_]/g," ")}%`);\n  if (params.saved === "1") query = saved?.length ? query.in("id", [...savedIds]) : query.eq("id","00000000-0000-0000-0000-000000000000");
   const { data: resources, error } = await query;
   const { data: saved } = await db.from("library_saved_resources").select("resource_id").eq("user_id",ctx.user.id);
   const savedIds = new Set((saved||[]).map((x:any)=>x.resource_id));
@@ -41,9 +42,9 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#66806d]">E-School learning resources</p><h1 className="mt-2 text-3xl font-bold text-[#183b2c]">Digital Library</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#6d7c70]">Discover textbooks, past papers, research, course materials and approved digital resources in one school library.</p></div>
         <div className="rounded-xl bg-[#edf4ed] px-4 py-3 text-sm font-semibold text-[#356b47]">{resources?.length ?? 0} resources</div>
       </div>
-      <div className="mt-5 flex flex-wrap items-center gap-2"><Link href="/library" className="rounded-full bg-[#edf4ed] px-3 py-2 text-xs font-bold text-[#356b47]">All resources</Link><Link href="/library?saved=1" className="rounded-full border border-[#dfe7df] px-3 py-2 text-xs font-bold text-[#617568]">My saved resources</Link></div><form action="/library" className="mt-3 grid gap-3 sm:grid-cols-[1fr_220px_auto]">
+      <div className="mt-5 flex flex-wrap items-center gap-2"><Link href="/library" className="rounded-full bg-[#edf4ed] px-3 py-2 text-xs font-bold text-[#356b47]">All resources</Link><Link href="/library?saved=1" className="rounded-full border border-[#dfe7df] px-3 py-2 text-xs font-bold text-[#617568]">My saved resources</Link></div><form action="/library" className="mt-3 grid gap-3 sm:grid-cols-[1fr_180px_180px_auto]">
         <input name="q" defaultValue={params.q||""} placeholder="Search titles and subjects…" className="rounded-xl border border-[#dfe7df] px-4 py-3 text-sm outline-none focus:border-[#75a486]"/>
-        <select name="type" defaultValue={params.type||""} className="rounded-xl border border-[#dfe7df] bg-white px-3 py-3 text-sm"><option value="">All resource types</option>{Object.entries(types).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+        <input name="subject" defaultValue={params.subject||""} placeholder="Subject" className="rounded-xl border border-[#dfe7df] px-3 py-3 text-sm"/><select name="type" defaultValue={params.type||""} className="rounded-xl border border-[#dfe7df] bg-white px-3 py-3 text-sm"><option value="">All resource types</option>{Object.entries(types).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
         <button className="rounded-xl bg-[#174b3a] px-5 py-3 text-sm font-bold text-white">Search library</button>
       </form>
     </section>
