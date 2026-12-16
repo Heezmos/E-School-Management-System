@@ -21,8 +21,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const { data: saved } = await db.from("library_saved_resources").select("resource_id").eq("user_id",ctx.user.id);
   const savedIds = new Set((saved||[]).map((x:any)=>x.resource_id));
   let query = db.from("library_resources").select("*").order("updated_at",{ascending:false}).limit(100);
-  if (ctx.role !== "super_admin") query = query.or(`school_id.is.null,school_id.eq.${ctx.schoolId}`);
-  if (params.q) query = query.or(`title.ilike.%${params.q.replace(/[,%()]/g," ")}%,subject.ilike.%${params.q.replace(/[,%()]/g," ")}%`);
+  if (params.q) query = query.or(`title.ilike.%${params.q.replace(/[^a-zA-Z0-9\s-]/g," ")}%,subject.ilike.%${params.q.replace(/[,%()]/g," ")}%`);
   if (params.type) query = query.eq("resource_type",params.type);
   if (params.subject) query = query.ilike("subject",`%${params.subject.replace(/[%,_]/g," ")}%`);
   if (params.saved === "1") query = savedIds.size ? query.in("id", [...savedIds]) : query.eq("id","00000000-0000-0000-0000-000000000000");
