@@ -10,6 +10,15 @@ async function managerContext() {
   return { ctx, supabase: await createClient() };
 }
 
+
+async function assertManagedResource(db: any, id: string, ctx: Awaited<ReturnType<typeof getPrimaryRole>>) {
+  const { data, error } = await db.from("library_resources").select("id,school_id").eq("id", id).maybeSingle();
+  if (error || !data || (ctx.role === "school_admin" && data.school_id !== ctx.schoolId)) {
+    redirect("/library?error=not_authorized");
+  }
+  return data as { id: string; school_id: string | null };
+}
+
 function resourceId(formData: FormData) {
   const id = String(formData.get("resource_id") || "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/library?error=validation");
@@ -49,6 +58,7 @@ export async function createLibraryResource(formData: FormData) {
 export async function reviewLibraryRights(formData: FormData) {
   const { ctx, supabase } = await managerContext();
   const id = resourceId(formData);
+  const resource = await assertManagedResource(supabase as any, id, ctx);
   const rightsStatus = String(formData.get("rights_status") || "");
   const accessLevel = String(formData.get("access_level") || "");
   const evidence = String(formData.get("rights_evidence") || "").trim().slice(0, 2000);
@@ -70,8 +80,9 @@ export async function reviewLibraryRights(formData: FormData) {
 }
 
 export async function updateLibraryStatus(formData: FormData) {
-  const { supabase } = await managerContext();
+  const { ctx, supabase } = await managerContext();
   const id = resourceId(formData);
+  await assertManagedResource(supabase as any, id, ctx);
   const status = String(formData.get("status") || "");
   if (!["draft","in_review","published","archived"].includes(status)) redirect("/library?error=validation");
   const db = supabase as any;
