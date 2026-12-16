@@ -25,6 +25,7 @@ create table if not exists eschool.library_resources (
   status text not null default 'draft' check (status in ('draft','in_review','published','archived')),
   storage_path text null,
   file_name text null,
+  external_url text null,
   created_by uuid not null references auth.users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -58,6 +59,10 @@ create table if not exists eschool.library_resource_progress (
   updated_at timestamptz not null default now(),
   unique (user_id, resource_id)
 );
+
+grant select, insert, update on eschool.library_resources to authenticated;
+grant select, insert, update, delete on eschool.library_saved_resources to authenticated;
+grant select, insert, update, delete on eschool.library_resource_progress to authenticated;
 
 alter table eschool.library_resources enable row level security;
 alter table eschool.library_saved_resources enable row level security;
