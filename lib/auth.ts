@@ -34,7 +34,7 @@ export async function getPrimaryRoleForSession(
   supabase: Awaited<ReturnType<typeof createClient>>,
   user: AuthUser
 ): Promise<PrimaryRoleContext> {
-  if (user.user_metadata?.must_change_password === true) {
+  if (user.app_metadata?.must_change_password === true) {
     redirect("/change-password");
   }
 
