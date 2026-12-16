@@ -41,17 +41,20 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sc
   const { data: existingResult, error: getUserError } = await admin.auth.admin.getUserById(userId);
   if (getUserError || !existingResult.user) return NextResponse.json({ error: "Administrator Auth account could not be found." }, { status: 404 });
   const currentMeta = existingResult.user.user_metadata || {};
+  const currentAppMeta = existingResult.user.app_metadata || {};
   const authUpdates: Record<string, unknown> = {};
   if (email !== undefined) authUpdates.email = email;
-  if (firstName !== undefined || lastName !== undefined || password !== undefined) {
+  if (firstName !== undefined || lastName !== undefined) {
     authUpdates.user_metadata = {
       ...currentMeta,
       ...(firstName !== undefined ? { first_name: firstName } : {}),
-      ...(lastName !== undefined ? { last_name: lastName } : {}),
-      ...(password !== undefined ? { must_change_password: true } : {})
+      ...(lastName !== undefined ? { last_name: lastName } : {})
     };
   }
-  if (password !== undefined) authUpdates.password = password;
+  if (password !== undefined) {
+    authUpdates.password = password;
+    authUpdates.app_metadata = { ...currentAppMeta, must_change_password: true };
+  }
 
   if (Object.keys(authUpdates).length) {
     const { error } = await admin.auth.admin.updateUserById(userId, authUpdates);

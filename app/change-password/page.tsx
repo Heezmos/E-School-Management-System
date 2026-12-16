@@ -10,6 +10,7 @@ export default function ChangePasswordPage() {
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState("");
   const [recovery, setRecovery] = useState(false);
+  const [currentUserRequiresPasswordChange, setCurrentUserRequiresPasswordChange] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -21,7 +22,8 @@ export default function ChangePasswordPage() {
         router.replace("/login");
         return;
       }
-      if (!isRecovery && data.user.user_metadata?.must_change_password !== true) {
+      setCurrentUserRequiresPasswordChange(data.user.app_metadata?.must_change_password === true);
+      if (!isRecovery && data.user.app_metadata?.must_change_password !== true) {
         router.replace("/");
         return;
       }
@@ -50,21 +52,25 @@ export default function ChangePasswordPage() {
     }
 
     const supabase = createClient();
-    const { data: current } = await supabase.auth.getUser();
-    const existingMetadata = current.user?.user_metadata || {};
-    const { error } = await supabase.auth.updateUser({
-      password,
-      data: {
-        ...existingMetadata,
-        must_change_password: false,
-        password_changed_at: new Date().toISOString()
+    if (currentUserRequiresPasswordChange) {
+      const completion = await fetch("/api/account/complete-password-change", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      if (!completion.ok) {
+        setError("Secure account setup could not be completed. Please check the password and try again.");
+        setLoading(false);
+        return;
       }
-    });
-
-    if (error) {
-      setError(error.message);
-      setLoading(false);
-      return;
+      await supabase.auth.refreshSession();
+    } else {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        setError(error.message);
+        setLoading(false);
+        return;
+      }
     }
 
     try {

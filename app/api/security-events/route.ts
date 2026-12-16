@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const PUBLIC_ACTIONS = new Set(["login_failed"]);
-const AUTH_ACTIONS = new Set(["login_success","logout","password_changed"]);
+const AUTH_ACTIONS = new Set(["login_success","logout","password_changed","password_recovered"]);
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}));
