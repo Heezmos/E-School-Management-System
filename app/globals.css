@@ -79,3 +79,103 @@ input,select,textarea{font-size:14px}
   h2{font-size:19px}
   body{font-size:14px}
 }
+
+
+/* E-School enterprise interface system — shared refinement */
+:root{
+  --ui-ink:#172b43;
+  --ui-muted:#66768a;
+  --ui-line:#e1e7ee;
+  --ui-paper:#ffffff;
+  --ui-canvas:#f4f6f9;
+  --ui-navy:#102b49;
+  --ui-teal:#187f83;
+  --ui-radius:12px;
+  --ui-shadow:0 2px 8px rgba(16,38,64,.035),0 12px 28px rgba(16,38,64,.035);
+}
+html,body{font-family:Inter,"Aptos","Segoe UI",system-ui,sans-serif!important;color:var(--ui-ink);background:var(--ui-canvas)}
+h1,h2,h3,h4,h5,h6,
+.font-serif,.font-serif *{
+  font-family:Inter,"Aptos","Segoe UI",system-ui,sans-serif!important;
+  letter-spacing:-.025em;
+}
+h1{font-size:clamp(25px,2vw,30px);font-weight:650;line-height:1.2}
+h2{font-size:20px;font-weight:650;line-height:1.3}
+h3{font-size:16px;font-weight:650;line-height:1.35}
+p{line-height:1.6}
+.premium-shell,.shell{background:var(--ui-canvas);color:var(--ui-ink)}
+.premium-sidebar{
+  background:#102b49;
+  border-right:1px solid rgba(255,255,255,.07);
+  padding:22px 14px 16px;
+}
+.shell-brand{padding-bottom:22px}
+.shell-brand b{font-size:16px;font-weight:700;letter-spacing:-.02em}
+.school-chip{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.1);border-radius:10px}
+.nav-caption{font-size:10px;letter-spacing:.12em;font-weight:700;color:#8ca2b8;padding:10px 11px 7px}
+.premium-nav{gap:3px}
+.premium-nav a{min-height:38px;padding:9px 11px;border-radius:8px;font-size:13px;font-weight:550;color:#d0dbe6}
+.premium-nav a>span{font-size:14px}
+.premium-nav a.active{background:#1b4264;box-shadow:inset 3px 0 #54b8b3;color:#fff}
+.premium-nav a:hover{background:#173957}
+.shell-content{background:var(--ui-canvas)}
+.shell-topbar{height:62px;padding:0 30px;background:#fff;border-bottom:1px solid var(--ui-line);box-shadow:0 1px 2px rgba(16,38,64,.02)}
+.breadcrumb{font-size:12px}
+.status-chip{font-size:11px;padding:7px 11px}
+.compact-main,.main{max-width:1560px;padding:28px 32px 44px}
+.compact-page-head{margin-bottom:22px}
+.compact-page-head h1{font-size:28px;font-weight:650}
+.compact-page-head p{font-size:13px;color:var(--ui-muted)}
+.page-eyebrow{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--ui-teal)}
+.card,.panel,.premium-panel,.quick,.refined-stat{
+  border:1px solid var(--ui-line);
+  border-radius:var(--ui-radius);
+  box-shadow:var(--ui-shadow);
+  background:var(--ui-paper);
+}
+.card,.panel,.premium-panel{padding:19px}
+.cards,.quickgrid{gap:14px}
+.value{font-size:28px;font-weight:680;color:var(--ui-ink)}
+.label{font-size:12px;color:var(--ui-muted);font-weight:600}
+.panel h2,.premium-panel h2{font-size:17px;font-weight:650}
+.premium-table{border-collapse:separate;border-spacing:0;min-width:700px}
+.premium-table th{background:#f7f9fb;color:#68788b;font-size:10px;font-weight:700;letter-spacing:.06em;padding:13px 14px}
+.premium-table td{font-size:13px;padding:13px 14px;color:#34465b}
+.premium-table tr:last-child td{border-bottom:0}
+.tablewrap{border:1px solid var(--ui-line);border-radius:10px}
+.field{margin-top:16px}
+.field label,.application-form label>span{font-size:12px;font-weight:650;color:#42546a}
+.field input,.field select,.field textarea,
+input:not([type=checkbox]):not([type=radio]):not([type=file]),
+select,textarea{
+  min-height:42px;
+  border:1px solid #d8e0e9;
+  border-radius:8px;
+  background:#fff;
+  color:#24384f;
+  padding:10px 12px;
+  font-size:13px;
+  box-shadow:none;
+}
+textarea{min-height:100px}
+.field input:focus,.field select:focus,.field textarea:focus,
+input:focus,select:focus,textarea:focus{
+  outline:none;border-color:#4d9298;box-shadow:0 0 0 3px rgba(24,127,131,.10)
+}
+button,.premium-button,.action-button{
+  border-radius:8px;
+  font-weight:650;
+}
+.premium-button{min-height:40px;padding:10px 16px}
+.empty{background:#fbfcfd;border-color:#dbe3eb;color:#68788b;padding:30px}
+.quick{min-height:110px;padding:17px}
+.quick b{font-size:13px;font-weight:650}
+.quick small{font-size:11px}
+@media(max-width:900px){
+ .compact-main,.main{padding:22px 20px 34px}
+ .premium-grid,.grid{grid-template-columns:1fr}
+}
+@media(max-width:780px){
+ .compact-main,.main{padding:18px 15px 30px}
+ .shell-topbar{display:none}
+}
