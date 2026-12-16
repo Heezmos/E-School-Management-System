@@ -25,12 +25,12 @@ export async function createLibraryResource(formData: FormData) {
   const year = yearRaw ? Number(yearRaw) : null;
   const externalRaw = String(formData.get("external_url") || "").trim().slice(0, 1000);
   let externalUrl: string | null = null;
-  if (externalRaw) { try { const parsed = new URL(externalRaw); if (!["http:","https:"].includes(parsed.protocol)) redirect("/library?error=validation"); externalUrl = parsed.toString(); } catch { redirect("/library?error=validation"); } }
+  if (externalRaw) { try { const parsed = new URL(externalRaw); if (!["http:","https:"].includes(parsed.protocol)) throw new Error("Invalid protocol"); externalUrl = parsed.toString(); } catch { redirect("/library?error=validation"); } }
   const allowed = ["textbook","journal_article","past_paper","thesis","report","lecture_notes","ebook","course_material","other"];
   if (title.length < 2 || subject.length < 2 || !allowed.includes(resourceType) || (year !== null && (!Number.isInteger(year) || year < 1400 || year > 2200))) redirect("/library?error=validation");
   const db = supabase as any;
   const { error } = await db.from("library_resources").insert({
-    school_id: ctx.role === "super_admin" ? (String(formData.get("scope") || "global") === "school" ? ctx.schoolId : null) : ctx.schoolId,
+    school_id: ctx.role === "super_admin" ? null : ctx.schoolId,
     title, subject, resource_type: resourceType, publication_year: year, external_url: externalUrl,
     abstract: String(formData.get("abstract") || "").trim().slice(0, 10000),
     authors: String(formData.get("authors") || "").split(",").map(v => v.trim()).filter(Boolean).slice(0, 20),
@@ -70,11 +70,10 @@ export async function reviewLibraryRights(formData: FormData) {
 }
 
 export async function updateLibraryStatus(formData: FormData) {
-  await managerContext();
+  const { supabase } = await managerContext();
   const id = resourceId(formData);
   const status = String(formData.get("status") || "");
   if (!["draft","in_review","published","archived"].includes(status)) redirect("/library?error=validation");
-  const { supabase } = await managerContext();
   const db = supabase as any;
   const { data: resource, error: readError } = await db.from("library_resources")
     .select("id,rights_status,access_level,is_open_access,rights_evidence,rights_reviewed_at")
