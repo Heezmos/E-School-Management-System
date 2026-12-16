@@ -22,13 +22,13 @@ export async function createLibraryResource(formData: FormData) {
   const subject = String(formData.get("subject") || "").trim().slice(0, 120);
   const resourceType = String(formData.get("resource_type") || "other");
   const yearRaw = String(formData.get("publication_year") || "").trim();
-  const year = yearRaw ? Number(yearRaw) : null;
+  const year = yearRaw ? Number(yearRaw) : null;\n  const externalRaw = String(formData.get("external_url") || "").trim().slice(0, 1000);\n  let externalUrl: string | null = null;\n  if (externalRaw) { try { const parsed = new URL(externalRaw); if (!["http:","https:"].includes(parsed.protocol)) redirect("/library?error=validation"); externalUrl = parsed.toString(); } catch { redirect("/library?error=validation"); } }
   const allowed = ["textbook","journal_article","past_paper","thesis","report","lecture_notes","ebook","course_material","other"];
   if (title.length < 2 || subject.length < 2 || !allowed.includes(resourceType) || (year !== null && (!Number.isInteger(year) || year < 1400 || year > 2200))) redirect("/library?error=validation");
   const db = supabase as any;
   const { error } = await db.from("library_resources").insert({
     school_id: ctx.role === "super_admin" ? (String(formData.get("scope") || "global") === "school" ? ctx.schoolId : null) : ctx.schoolId,
-    title, subject, resource_type: resourceType, publication_year: year,
+    title, subject, resource_type: resourceType, publication_year: year, external_url: externalUrl,
     abstract: String(formData.get("abstract") || "").trim().slice(0, 10000),
     authors: String(formData.get("authors") || "").split(",").map(v => v.trim()).filter(Boolean).slice(0, 20),
     publisher: String(formData.get("publisher") || "").trim().slice(0, 200) || null,
