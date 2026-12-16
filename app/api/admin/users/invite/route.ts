@@ -74,7 +74,7 @@ export async function POST(request: Request) {
       const { error } = await admin.from("teachers").insert({
         school_id: schoolId, profile_id: uid, first_name: firstName, last_name: lastName,
         teacher_number: teacherNumber, employment_status: "active", status: "active",
-        hire_date: body.hire_date || null, specialization: String(body.specialization || "").trim() || null
+        hire_date: typeof body.hire_date === "string" ? body.hire_date : null, specialization: String(body.specialization || "").trim() || null
       });
       if (error) throw error;
     }
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
         school_id: schoolId, profile_id: uid, student_number: studentNumber,
         admission_number: admissionNumber, first_name: firstName,
         middle_name: String(body.middle_name || "").trim() || null, last_name: lastName,
-        date_of_birth: body.date_of_birth || null, gender: body.gender || null,
+        date_of_birth: typeof body.date_of_birth === "string" ? body.date_of_birth : null, gender: typeof body.gender === "string" ? body.gender : null,
         admission_date: admissionDate, status: "active"
       });
       if (error) throw error;
