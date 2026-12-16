@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import DashboardShell from "@/components/DashboardShell";
 import PremiumShell from "@/components/PremiumShell";
@@ -40,41 +39,45 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
 
   const subjects: string[] = Array.from(new Set<string>((resources || []).map((r: any) => r.subject).filter((subject: unknown): subject is string => typeof subject === "string" && subject.trim().length > 0))).slice(0, 8);
   const content = <div className="space-y-7 pb-10">
-    <section className="overflow-hidden rounded-2xl border border-[#e5e9e2] bg-[#f7f7f1]">
-      <div className="grid items-stretch lg:grid-cols-[1.35fr_.65fr]">
-        <div className="px-6 py-8 md:px-10 md:py-11">
-          <p className="text-[11px] font-semibold uppercase tracking-[.2em] text-[#71816f]">E-School Digital Library</p>
-          <h1 className="mt-3 max-w-2xl font-serif text-4xl leading-[1.12] tracking-tight text-[#20372c] md:text-5xl">Knowledge is a journey.<br/><span className="text-[#71866e]">Find your next chapter.</span></h1>
-          <p className="mt-4 max-w-xl text-sm leading-7 text-[#68756b]">A considered collection of textbooks, past papers, research and learning materials for every stage of study.</p>
-          <form action="/library" className="mt-7 flex max-w-2xl flex-col gap-2 rounded-xl border border-[#e4e8df] bg-white p-2 shadow-sm sm:flex-row">
-            <input name="q" defaultValue={params.q||""} placeholder="Search by title, subject or author" className="min-w-0 flex-1 rounded-lg px-4 py-3 text-sm text-[#263a2e] outline-none placeholder:text-[#9aa49a]"/>
-            <button className="rounded-lg bg-[#244b38] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315d45]">Search resources <span aria-hidden="true">→</span></button>
+    <section className="relative isolate overflow-hidden rounded-[28px] bg-[#183d2c] text-white shadow-[0_24px_60px_rgba(24,61,44,.14)]">
+      <div className="absolute inset-0 -z-10">
+        <img src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1800&q=85" alt="" className="h-full w-full object-cover opacity-30"/>
+        <div className="absolute inset-0 bg-gradient-to-r from-[#153b2b] via-[#183d2c]/95 to-[#183d2c]/55"/>
+      </div>
+      <div className="grid min-h-[390px] items-center gap-8 px-7 py-10 md:px-12 lg:grid-cols-[1.1fr_.9fr] lg:py-12">
+        <div className="max-w-2xl">
+          <p className="text-[10px] font-semibold uppercase tracking-[.24em] text-[#d3c59c]">E-School · The Learning Collection</p>
+          <h1 className="mt-5 font-serif text-[42px] leading-[1.04] tracking-[-.035em] sm:text-5xl lg:text-[58px]">A world of knowledge,<br/><span className="text-[#d8c99e]">within your reach.</span></h1>
+          <p className="mt-5 max-w-lg text-sm leading-7 text-[#e0e8df]/85">Explore books, academic papers, past examinations and carefully selected learning resources — all in one place.</p>
+          <form action="/library" className="mt-8 flex max-w-xl items-center gap-2 rounded-xl bg-white p-2 shadow-xl">
+            <span className="pl-3 text-xl text-[#738176]">⌕</span>
+            <input name="q" defaultValue={params.q||""} placeholder="What would you like to learn today?" className="min-w-0 flex-1 border-0 bg-transparent px-2 py-3 text-sm text-[#24392d] outline-none placeholder:text-[#9aa69c]"/>
+            <button className="rounded-lg bg-[#244b38] px-5 py-3 text-xs font-semibold text-white transition hover:bg-[#315d45]">Search</button>
           </form>
+          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-[#dbe4d9]/75"><span>Books & textbooks</span><span>Research</span><span>Past papers</span><span>Learning materials</span></div>
         </div>
-        <div className="hidden flex-col justify-between border-l border-[#e5e9e2] bg-[#eef0e8] p-8 lg:flex">
-          <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#778574]">A place to learn</p>
-          <div className="space-y-4">
-            <div className="border-b border-[#d8ded3] pb-4"><p className="font-serif text-3xl text-[#294936]">Read.</p><p className="mt-1 text-xs text-[#758174]">Explore trusted learning material.</p></div>
-            <div className="border-b border-[#d8ded3] pb-4"><p className="font-serif text-3xl text-[#294936]">Research.</p><p className="mt-1 text-xs text-[#758174]">Discover knowledge across subjects.</p></div>
-            <div><p className="font-serif text-3xl text-[#294936]">Progress.</p><p className="mt-1 text-xs text-[#758174]">Keep your learning in one place.</p></div>
+        <div className="hidden h-[300px] items-center justify-center lg:flex">
+          <div className="relative h-full w-full max-w-[470px]">
+            <img src="https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=900&q=85" alt="Shelves of books in a library" className="absolute right-0 top-3 h-[260px] w-[78%] rounded-[20px] object-cover shadow-2xl"/>
+            <div className="absolute bottom-0 left-0 w-[48%] rounded-xl border border-white/30 bg-[#f4f0e5] p-4 text-[#294735] shadow-2xl">
+              <p className="text-[9px] font-semibold uppercase tracking-[.17em] text-[#8a7852]">Discover · Learn · Grow</p>
+              <p className="mt-3 font-serif text-2xl leading-tight">Your next great discovery awaits.</p>
+            </div>
           </div>
-          <p className="text-[10px] tracking-wide text-[#899386]">LEARNING • RESEARCH • DISCOVERY</p>
         </div>
       </div>
     </section>
-
-    <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <div className="rounded-2xl border border-[#e6ece5] bg-white p-4"><p className="text-[11px] font-semibold uppercase tracking-wider text-[#829087]">In the library</p><p className="mt-2 text-2xl font-semibold text-[#193c2e]">{resources?.length??0}</p><p className="mt-1 text-xs text-[#839087]">Available catalogue items</p></div>
-      <div className="rounded-2xl border border-[#e6ece5] bg-white p-4"><p className="text-[11px] font-semibold uppercase tracking-wider text-[#829087]">Subjects</p><p className="mt-2 text-2xl font-semibold text-[#193c2e]">{subjects.length}</p><p className="mt-1 text-xs text-[#839087]">Learning areas represented</p></div>
-      <div className="rounded-2xl border border-[#e6ece5] bg-white p-4"><p className="text-[11px] font-semibold uppercase tracking-wider text-[#829087]">Your collection</p><p className="mt-2 text-2xl font-semibold text-[#193c2e]">{savedIds.size}</p><p className="mt-1 text-xs text-[#839087]">Resources saved by you</p></div>
-      <div className="rounded-2xl border border-[#e6ece5] bg-white p-4"><p className="text-[11px] font-semibold uppercase tracking-wider text-[#829087]">Your access</p><p className="mt-2 text-lg font-semibold text-[#193c2e]">E-School</p><p className="mt-1 text-xs text-[#839087]">One secure learning account</p></div>
-    </section>
+    <nav aria-label="Library sections" className="flex flex-wrap items-center gap-2 border-b border-[#e7e8df] pb-4">
+      <Link href="/library" className="rounded-full bg-[#244b38] px-5 py-2.5 text-xs font-semibold text-white">Discover</Link>
+      <Link href="/library?saved=1" className="rounded-full border border-[#dfe5dc] bg-white px-5 py-2.5 text-xs font-semibold text-[#536858] hover:bg-[#f5f7f2]">My saved items ({savedIds.size})</Link>
+      <span className="ml-auto hidden text-xs text-[#879187] sm:inline">A thoughtful collection for every learner</span>
+    </nav>
 
     {params.success ? <p role="status" className="rounded-xl border border-[#cce3d0] bg-[#f0f8f0] p-3 text-sm text-[#245d3b]">{params.success==="created"?"Resource draft created.":params.success==="rights_reviewed"?"Rights decision saved.":params.success==="file_uploaded"?"Private document uploaded.":"Library resource updated."}</p> : null}
     {params.error ? <p role="alert" className="rounded-xl border border-[#f0d8d4] bg-[#fff5f3] p-3 text-sm text-[#91463d]">{params.error==="rights_required"?"Complete a valid rights review before publishing.":params.error==="rights_evidence"?"Add a rights evidence reference first.":params.error==="rights_combination"?"The rights decision and access level do not match.":params.error==="file_type"?"Only PDF, EPUB, TXT and DOCX files are accepted.":params.error==="file_validation"?"Choose a non-empty file no larger than 50 MB.":"The requested library action could not be completed."}</p>:null}
 
     <section>
-      <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#78907e]">Browse and discover</p><h2 className="mt-1 text-2xl font-semibold tracking-tight text-[#193c2e]">Explore the collection</h2></div><Link href="/library?saved=1" className="rounded-full border border-[#dce6dc] bg-white px-4 py-2 text-xs font-bold text-[#315c43] hover:bg-[#f2f7f1]">♡ My saved resources ({savedIds.size})</Link></div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#9a8960]">The collection</p><h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-[#263d2e]">Explore the library</h2><p className="mt-2 max-w-xl text-sm leading-6 text-[#788378]">Browse trusted materials selected to support teaching, study and independent research.</p></div><span className="text-xs text-[#879187]">{resources?.length??0} catalogue items</span></div>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link href="/library" className={`rounded-full px-4 py-2 text-xs font-semibold ${!params.type&&!params.subject?"bg-[#193f30] text-white":"border border-[#dce6dc] bg-white text-[#587061]"}`}>All resources</Link>
         {Object.entries(types).slice(0,7).map(([v,l])=><Link key={v} href={`/library?type=${v}`} className={`rounded-full px-4 py-2 text-xs font-semibold ${params.type===v?"bg-[#193f30] text-white":"border border-[#dce6dc] bg-white text-[#587061]"}`}>{l}</Link>)}
@@ -87,21 +90,14 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     <section>
       <div className="mb-4 flex items-end justify-between"><div><h2 className="text-xl font-semibold text-[#193c2e]">{params.saved==="1"?"Your saved resources":params.q?"Search results":"Resources for your learning"}</h2><p className="mt-1 text-xs text-[#849188]">{resources?.length??0} {resources?.length===1?"resource":"resources"} found</p></div><span className="text-xs text-[#849188]">Recently added first</span></div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {(resources||[]).map((r:any,i:number)=><article key={r.id} className="group overflow-hidden rounded-2xl border border-[#e4ebe3] bg-white transition duration-200 hover:-translate-y-1 hover:border-[#c5d8c6] hover:shadow-[0_14px_35px_rgba(31,65,45,.09)]">
+        {(resources||[]).map((r:any,i:number)=><article key={r.id} className="group overflow-hidden rounded-[18px] border border-[#e8e8df] bg-[#fffefa] transition duration-300 hover:-translate-y-1 hover:border-[#c5d8c6] hover:shadow-[0_14px_35px_rgba(31,65,45,.09)]">
           <Link href={`/library/${r.id}`} className="block">
-            <div className="relative flex h-48 items-center justify-center overflow-hidden bg-[#f1f2ec]">
-              {typeof r.cover_image_url === "string" && /^https:\/\//i.test(r.cover_image_url) ? (
-                <Image src={r.cover_image_url} alt={`Cover of ${r.title}`} fill unoptimized sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-500 group-hover:scale-[1.025]"/>
-              ) : (
-                <div className="relative flex h-full w-full flex-col justify-between overflow-hidden border-b border-[#e3e6dd] p-5">
-                  <div className="flex items-center justify-between"><span className="text-[9px] font-semibold uppercase tracking-[.18em] text-[#7c8879]">E-School collection</span><span className="text-[10px] text-[#9aa294]">{String(r.resource_type||"resource").replace(/_/g," ")}</span></div>
-                  <div className="max-w-[85%]"><p className="text-[10px] font-semibold uppercase tracking-[.15em] text-[#7c8879]">{r.subject||"Learning resource"}</p><p className="mt-2 line-clamp-3 font-serif text-2xl leading-tight text-[#294735]">{r.title}</p></div>
-                  <div className="flex items-end justify-between"><span className="text-[10px] text-[#899487]">{r.publisher||"Digital Library"}</span><span className="font-serif text-2xl text-[#a3ad9c]">E.</span></div>
-                </div>
-              )}
-              <span className="absolute right-4 top-4 rounded-full border border-white/70 bg-white/90 px-3 py-1 text-[10px] font-semibold text-[#46624d] shadow-sm">{types[r.resource_type]||"Resource"}</span>
+            <div className="relative h-[250px] overflow-hidden bg-[#e9e8dc]">
+              {typeof r.cover_image_url === "string" && /^https:\/\//i.test(r.cover_image_url) ? <img src={r.cover_image_url} alt={`Cover of ${r.title}`} className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"/> : <img src={r.resource_type==="past_paper"?"https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=700&q=80":r.resource_type==="journal_article"||r.resource_type==="thesis"?"https://images.unsplash.com/photo-1455390582262-044cjin?auto=format&fit=crop&w=700&q=80":"https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=700&q=80"} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"/>}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#142a20]/65 via-transparent to-black/5"/>
+              <span className="absolute bottom-4 left-4 rounded-full border border-white/40 bg-[#183d2c]/85 px-3 py-1.5 text-[10px] font-semibold text-white backdrop-blur-sm">{types[r.resource_type]||"Resource"}</span>
             </div>
-            <div className="p-5"><p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#7e9582]">{r.subject||"General learning"} {r.publication_year?"· "+r.publication_year:""}</p><h3 className="mt-2 line-clamp-2 min-h-12 text-base font-semibold leading-6 text-[#203c2d] group-hover:text-[#54805d]">{r.title}</h3><p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-[#849087]">{r.abstract||"Explore this resource and its learning details."}</p><div className="mt-4 flex items-center justify-between border-t border-[#edf1eb] pt-3"><span className="text-[11px] text-[#849087]">{r.publisher||r.language||"E-School collection"}</span><span className="text-xs font-bold text-[#376749]">View resource →</span></div></div>
+            <div className="p-5"><p className="text-[10px] font-semibold uppercase tracking-[.16em] text-[#9a8960]">{r.subject||"General learning"} {r.publication_year?"· "+r.publication_year:""}</p><h3 className="mt-2 line-clamp-2 min-h-12 text-base font-semibold leading-6 text-[#203c2d] group-hover:text-[#54805d]">{r.title}</h3><p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-[#849087]">{r.abstract||"Explore this resource and its learning details."}</p><div className="mt-4 flex items-center justify-between border-t border-[#edf1eb] pt-3"><span className="text-[11px] text-[#849087]">{r.publisher||r.language||"E-School collection"}</span><span className="text-xs font-bold text-[#376749]">View resource →</span></div></div>
           </Link>
           <div className="flex items-center justify-between border-t border-[#edf1eb] px-5 py-3"><span className="text-[10px] font-semibold text-[#849087]">{manager?statuses[r.status]||r.status:"Learning resource"}</span><form action={toggleSavedLibraryResource}><input type="hidden" name="resource_id" value={r.id}/><button className="text-xs font-semibold text-[#477653]">{savedIds.has(r.id)?"♥ Saved":"♡ Save for later"}</button></form></div>
           {manager ? <div className="border-t border-[#edf1eb] px-5 py-3"><details><summary className="cursor-pointer text-xs font-semibold text-[#52745b]">Manage this resource</summary><div className="mt-3 space-y-3"><details><summary className="cursor-pointer text-xs font-semibold">Rights & access review</summary><form action={reviewLibraryRights} className="mt-3 space-y-2"><input type="hidden" name="resource_id" value={r.id}/><select name="rights_status" defaultValue={r.rights_status} className="w-full rounded-lg border border-[#dfe7dd] p-2 text-xs"><option value="pending_review">Pending review</option><option value="open_access_verified">Open access verified</option><option value="licensed">Licensed</option><option value="permission_granted">Permission granted</option><option value="metadata_only">Metadata only</option><option value="restricted">Restricted</option></select><select name="access_level" defaultValue={r.access_level} className="w-full rounded-lg border border-[#dfe7dd] p-2 text-xs"><option value="metadata_only">Metadata only</option><option value="open">Open</option><option value="registered">Registered users</option><option value="institutional">Institutional</option></select><input name="rights_evidence" defaultValue={r.rights_evidence||""} placeholder="Licence URL or permission evidence" maxLength={2000} className="w-full rounded-lg border border-[#dfe7dd] p-2 text-xs"/><label className="flex items-center gap-2 text-xs text-[#617568]"><input type="checkbox" name="is_open_access" defaultChecked={r.is_open_access}/> Verified open access</label><button className="rounded-lg bg-[#eaf2e9] px-3 py-2 text-xs font-bold text-[#356b47]">Save rights decision</button></form></details><details><summary className="cursor-pointer text-xs font-semibold">Attach document</summary><form action={uploadLibraryFile} className="mt-3 space-y-2"><input type="hidden" name="resource_id" value={r.id}/><p className="text-[11px] text-[#718075]">{r.file_name||"No file attached"}</p><input name="file" type="file" accept=".pdf,.epub,.txt,.docx" required className="w-full text-xs"/><button className="rounded-lg bg-[#eaf2e9] px-3 py-2 text-xs font-bold text-[#356b47]">Upload private file</button></form></details><div className="flex flex-wrap gap-2">{r.status==="draft"?<StatusForm id={r.id} status="in_review" label="Send to review"/>:null}{["in_review","published"].includes(r.status)?<StatusForm id={r.id} status={r.status==="published"?"archived":"published"} label={r.status==="published"?"Archive":"Publish"}/>:null}{r.status==="archived"?<StatusForm id={r.id} status="draft" label="Restore"/>:null}</div></div></details></div>:null}
