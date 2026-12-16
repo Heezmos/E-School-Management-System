@@ -1,4 +1,3 @@
-import{redirect}from"next/navigation";import{createAdminClient}from"@/lib/supabase/admin";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
