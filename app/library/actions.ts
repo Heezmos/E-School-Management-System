@@ -134,3 +134,17 @@ async function managerContextForLearner() {
   if (!ctx.role) redirect("/login");
   return { ctx, supabase: await createClient() };
 }
+
+export async function updateLibraryProgress(formData: FormData) {
+  const { ctx, supabase } = await managerContextForLearner();
+  const id = resourceId(formData);
+  const raw = Number(formData.get("progress_percent"));
+  const percent = Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 0;
+  const db = supabase as any;
+  const { error } = await db.from("library_resource_progress").upsert({
+    user_id: ctx.user.id, resource_id: id, progress_percent: percent,
+    last_opened_at: new Date().toISOString(), updated_at: new Date().toISOString()
+  }, { onConflict: "user_id,resource_id" });
+  if (error) redirect(`/library/${id}?error=progress`);
+  redirect(`/library/${id}?success=progress`);
+}
