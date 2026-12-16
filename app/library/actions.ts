@@ -101,7 +101,7 @@ export async function uploadLibraryFile(formData: FormData) {
   };
   if (!allowed[ext] || (file.type && file.type !== allowed[ext])) redirect("/library?error=file_type");
   const db = supabase as any;
-  const { data: resource, error: readError } = await db.from("library_resources").select("id,school_id").eq("id", id).maybeSingle();
+  const { data: resource, error: readError } = await db.from("library_resources").select("id,school_id,storage_path").eq("id", id).maybeSingle();
   if (readError || !resource || (ctx.role === "school_admin" && resource.school_id !== ctx.schoolId)) redirect("/library?error=not_authorized");
   const path = id + "/" + crypto.randomUUID() + "." + ext;
   const { error: uploadError } = await supabase.storage.from("eschool-library").upload(path, file, {
