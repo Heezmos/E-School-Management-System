@@ -54,7 +54,8 @@ export async function POST(request: Request) {
 
   const { data: created, error: createError } = await admin.auth.admin.createUser({
     email, password: temporaryPassword, email_confirm: true,
-    user_metadata: { first_name: firstName, last_name: lastName, must_change_password: true }
+    user_metadata: { first_name: firstName, last_name: lastName },
+    app_metadata: { must_change_password: true }
   });
   if (createError || !created.user) return NextResponse.json({ error: createError?.message || "Unable to create user." }, { status: 400 });
 
