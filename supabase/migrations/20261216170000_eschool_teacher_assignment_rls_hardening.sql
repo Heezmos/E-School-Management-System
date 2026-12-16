@@ -222,7 +222,7 @@ with check (
   eschool.has_school_role(school_id, array['super_admin','school_admin'])
   or exists (
     select 1 from eschool.attendance_sessions s
-    where s.id = attendance_records.session_id
+    where s.id = coalesce(attendance_records.session_id, attendance_records.attendance_session_id)
       and s.school_id = attendance_records.school_id
       and eschool.teacher_has_class_access(s.school_id, s.class_id)
   )
@@ -236,7 +236,7 @@ using (
   eschool.has_school_role(school_id, array['super_admin','school_admin'])
   or exists (
     select 1 from eschool.attendance_sessions s
-    where s.id = attendance_records.session_id
+    where s.id = coalesce(attendance_records.session_id, attendance_records.attendance_session_id)
       and s.school_id = attendance_records.school_id
       and eschool.teacher_has_class_access(s.school_id, s.class_id)
   )
@@ -245,7 +245,7 @@ with check (
   eschool.has_school_role(school_id, array['super_admin','school_admin'])
   or exists (
     select 1 from eschool.attendance_sessions s
-    where s.id = attendance_records.session_id
+    where s.id = coalesce(attendance_records.session_id, attendance_records.attendance_session_id)
       and s.school_id = attendance_records.school_id
       and eschool.teacher_has_class_access(s.school_id, s.class_id)
   )
