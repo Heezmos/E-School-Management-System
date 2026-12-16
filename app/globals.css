@@ -24,3 +24,54 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 
 /* Delight Ventures parent identity on E-School access */
 .access-logo>img{width:44px;height:44px;object-fit:contain;display:block;flex:0 0 44px}
+
+
+/* Unified typography system — consistent across every E-School module */
+:root{
+  --font-ui: Inter, "Aptos", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-size-body: 14px;
+  --font-size-small: 12px;
+  --font-size-label: 13px;
+  --font-size-heading: 20px;
+}
+html,body{
+  font-family:var(--font-ui)!important;
+  font-size:var(--font-size-body);
+  line-height:1.5;
+  letter-spacing:0;
+}
+body,button,input,select,textarea,table{
+  font-family:var(--font-ui)!important;
+}
+h1,h2,h3,h4,h5,h6{
+  font-family:var(--font-ui)!important;
+  letter-spacing:-.02em;
+  line-height:1.25;
+}
+h1{font-size:28px}
+h2{font-size:20px}
+h3{font-size:17px}
+h4,h5,h6{font-size:15px}
+p,li{line-height:1.55}
+small{font-size:12px}
+label,.field label,.application-form label>span,.access-field>span{font-size:13px}
+button{font-size:13px}
+input,select,textarea{font-size:14px}
+.premium-nav a{font-size:13px}
+.nav-caption,.page-eyebrow,.eyebrow,.access-kicker,.access-heading>span{font-size:11px}
+.breadcrumb{font-size:12px}
+.status-chip,.badge,.pill,.term{font-size:11px}
+.premium-table th,.premium-table td{font-size:12px}
+.panel h2,.premium-panel h2{font-size:18px}
+.compact-page-head h1,.hero h1{font-size:26px}
+.compact-page-head p,.hero p{font-size:13px}
+.label{font-size:12px}
+.value{font-size:26px}
+.action strong,.row b{font-size:13px}
+.action small,.row small{font-size:12px}
+.note,.system-message{font-size:13px}
+@media(max-width:500px){
+  h1,.compact-page-head h1,.hero h1{font-size:23px}
+  h2{font-size:19px}
+  body{font-size:14px}
+}
