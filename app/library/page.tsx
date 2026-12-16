@@ -18,13 +18,15 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   if (!ctx.role) redirect("/no-role");
   const supabase = await createClient();
   const db = supabase as any;
+  const { data: saved } = await db.from("library_saved_resources").select("resource_id").eq("user_id",ctx.user.id);
+  const savedIds = new Set((saved||[]).map((x:any)=>x.resource_id));
   let query = db.from("library_resources").select("*").order("updated_at",{ascending:false}).limit(100);
   if (ctx.role !== "super_admin") query = query.or(`school_id.is.null,school_id.eq.${ctx.schoolId}`);
   if (params.q) query = query.or(`title.ilike.%${params.q.replace(/[,%()]/g," ")}%,subject.ilike.%${params.q.replace(/[,%()]/g," ")}%`);
-  if (params.type) query = query.eq("resource_type",params.type);\n  if (params.subject) query = query.ilike("subject",`%${params.subject.replace(/[%,_]/g," ")}%`);\n  if (params.saved === "1") query = saved?.length ? query.in("id", [...savedIds]) : query.eq("id","00000000-0000-0000-0000-000000000000");
+  if (params.type) query = query.eq("resource_type",params.type);
+  if (params.subject) query = query.ilike("subject",`%${params.subject.replace(/[%,_]/g," ")}%`);
+  if (params.saved === "1") query = savedIds.size ? query.in("id", [...savedIds]) : query.eq("id","00000000-0000-0000-0000-000000000000");
   const { data: resources, error } = await query;
-  const { data: saved } = await db.from("library_saved_resources").select("resource_id").eq("user_id",ctx.user.id);
-  const savedIds = new Set((saved||[]).map((x:any)=>x.resource_id));
   const manager = ctx.role === "super_admin" || ctx.role === "school_admin";
   const nav = ctx.role === "school_admin"
     ? ["Dashboard","School Setup","User Management","Teachers","Students","Parents & Guardians","Classes","Subjects","Assessments","Attendance","Results & Reports","Analytics","Library","Help & Support"]
