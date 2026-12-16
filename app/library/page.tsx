@@ -60,7 +60,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         <p className="mt-3 line-clamp-3 text-sm leading-6 text-[#718075]">{r.abstract||"No description provided."}</p>
         <div className="mt-4 flex flex-wrap gap-2 text-[10px] text-[#879288]"><span>{r.language||"English"}</span>{r.level?<span>· {r.level}</span>:null}{r.publisher?<span>· {r.publisher}</span>:null}</div>
         <div className="mt-4 flex items-center justify-between border-t border-[#edf0eb] pt-3"><span className="text-[10px] font-semibold capitalize text-[#758477]">{manager?statuses[r.status]||r.status:"Available resource"}</span><form action={toggleSavedLibraryResource}><input type="hidden" name="resource_id" value={r.id}/><button className="text-xs font-bold text-[#397653]">{savedIds.has(r.id)?"Remove saved":"Save resource"}</button></form>
-          {r.storage_path && r.status==="published" && r.rights_status!=="metadata_only" ? <a href={`/api/library/file?id=${r.id}`} className="text-xs font-bold text-[#397653]">Open document ↗</a> : <span className="text-[10px] text-[#98a198]">{r.storage_path?"Access restricted":"Catalogue record"}</span>}
+          {r.storage_path && r.status==="published" && ["open_access_verified","licensed","permission_granted"].includes(r.rights_status) && ["open","registered","institutional"].includes(r.access_level) ? <a href={`/api/library/file?id=${r.id}`} className="text-xs font-bold text-[#397653]">Open document ↗</a> : r.external_url && r.status==="published" && r.access_level==="open" ? <a href={r.external_url} target="_blank" rel="noreferrer" className="text-xs font-bold text-[#397653]">Open source ↗</a> : <span className="text-[10px] text-[#98a198]">{r.storage_path?"Access restricted":"Catalogue record"}</span>}
         </div>
         {manager ? <div className="mt-4 space-y-3 border-t border-[#edf0eb] pt-3">
           <details><summary className="cursor-pointer text-xs font-bold text-[#397653]">Rights & access review</summary><form action={reviewLibraryRights} className="mt-3 space-y-2">
@@ -82,7 +82,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       <input name="subject" required maxLength={120} placeholder="Subject *" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/>
       <select name="resource_type" className="rounded-xl border border-[#dfe7df] bg-white p-3 text-sm">{Object.entries(types).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
       <input name="authors" placeholder="Authors (comma separated)" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/>
-      <input name="publisher" placeholder="Publisher" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/>
+      <input name="external_url" type="url" placeholder="External source URL (optional)" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/><input name="publisher" placeholder="Publisher" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/>
       <input name="publication_year" type="number" min="1400" max="2200" placeholder="Publication year" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/>
       <input name="language" defaultValue="English" placeholder="Language" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/>
       <input name="country_focus" placeholder="Country focus e.g. Sierra Leone" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/>
