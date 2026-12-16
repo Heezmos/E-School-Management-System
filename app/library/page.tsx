@@ -45,7 +45,9 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const {data:resources,error,count} = await query;
   const manager = ctx.role==="super_admin" || ctx.role==="school_admin";
   const subjects = Array.from(new Set((allSubjects||[]).map((x:any)=>x.subject).filter((x:any)=>typeof x==="string"&&x.trim()))).slice(0,12) as string[];
-  const total = count ?? resources?.length ?? 0;\n  const pageCount = Math.max(1,Math.ceil(total/pageSize));\n  const paginationHref = (target:number) => { const p = new URLSearchParams(); if(params.q)p.set("q",params.q); if(params.type)p.set("type",params.type); if(params.subject)p.set("subject",params.subject); if(params.saved)p.set("saved",params.saved); if(params.sort)p.set("sort",params.sort); p.set("page",String(target)); return `/library?${p.toString()}`; };
+  const total = count ?? resources?.length ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const paginationHref = (target:number) => { const p = new URLSearchParams(); if(params.q)p.set("q",params.q); if(params.type)p.set("type",params.type); if(params.subject)p.set("subject",params.subject); if(params.saved)p.set("saved",params.saved); if(params.sort)p.set("sort",params.sort); p.set("page",String(target)); return `/library?${p.toString()}`; };
   const nav = ctx.role==="school_admin"
     ? ["Dashboard","School Setup","User Management","Teachers","Students","Parents & Guardians","Classes","Subjects","Assessments","Attendance","Results & Reports","Analytics","Library","Help & Support"]
     : ctx.role==="teacher" ? ["Dashboard","My Classes","Assessments","Scores","Attendance","Student Feedback","Analytics","Announcements","Library"]
