@@ -14,7 +14,13 @@ export async function PATCH(request:Request){
  }
  if(action==="reset_password"){
   const password=String(body.password||""); if(password.length<8)return NextResponse.json({error:"Temporary password must be at least 8 characters."},{status:400});
-  const {error}=await admin.auth.admin.updateUserById(userId,{password,user_metadata:{must_change_password:true}}); if(error)return NextResponse.json({error:error.message},{status:400});
+  const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
+  if (targetError || !target.user) return NextResponse.json({ error: "User account could not be found." }, { status: 404 });
+  const { error } = await admin.auth.admin.updateUserById(userId, {
+   password,
+   app_metadata: { ...(target.user.app_metadata || {}), must_change_password: true }
+  });
+  if(error)return NextResponse.json({error:error.message},{status:400});
   await admin.from("audit_logs").insert({user_id:ctx.user.id,school_id:(targetRoles||[])[0]?.school_id||null,action:"platform_user_password_reset",entity_type:"platform_user",entity_id:userId});
   return NextResponse.json({ok:true});
  }
