@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,7 +30,7 @@ type PrimaryRoleContext =
   | { user: AuthUser; role: Exclude<AppRole, "super_admin">; schoolId: string; schoolName: string | undefined }
   | { user: AuthUser; role: undefined; schoolId: undefined; schoolName: undefined };
 
-export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
+export const getPrimaryRole = cache(async function getPrimaryRole(): Promise<PrimaryRoleContext> {
   const { supabase, user } = await requireUser();
 
   if (user.user_metadata?.must_change_password === true) {
@@ -126,7 +127,7 @@ export async function getPrimaryRole(): Promise<PrimaryRoleContext> {
     schoolId,
     schoolName
   };
-}
+});
 
 export function roleHome(role?: AppRole) {
   switch (role) {
