@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import DashboardShell from "@/components/DashboardShell";
 import PremiumShell from "@/components/PremiumShell";
@@ -39,22 +40,26 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
 
   const subjects = [...new Set((resources||[]).map((r:any)=>r.subject).filter(Boolean))].slice(0,8);
   const content = <div className="space-y-7 pb-10">
-    <section className="relative overflow-hidden rounded-[28px] bg-[#102d27] px-7 py-9 text-white shadow-[0_18px_50px_rgba(15,45,37,.16)] md:px-10 md:py-12">
-      <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full border border-white/10"/><div className="pointer-events-none absolute -right-5 -top-10 h-64 w-64 rounded-full border border-white/10"/>
-      <div className="relative z-10 max-w-3xl">
-        <p className="text-[11px] font-bold uppercase tracking-[.24em] text-[#b7d5bb]">E-School · Knowledge centre</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight md:text-5xl">A world of knowledge,<br/><span className="font-serif italic text-[#c9dfc1]">all in one place.</span></h1>
-        <p className="mt-4 max-w-xl text-sm leading-7 text-[#d2e0d8] md:text-base">Explore textbooks, past examination papers, research and learning materials curated for your academic journey.</p>
-        <form action="/library" className="mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-xl sm:flex-row">
-          <input name="q" defaultValue={params.q||""} placeholder="What would you like to learn today?" className="min-w-0 flex-1 rounded-xl px-4 py-3 text-sm text-[#20372a] outline-none placeholder:text-[#9aa79e]"/>
-          <button className="rounded-xl bg-[#b9d4b5] px-6 py-3 text-sm font-bold text-[#173a2d] transition hover:bg-[#cde3c7]">Search library <span aria-hidden="true">→</span></button>
-        </form>
-        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#c7d9cf]"><span>✦ Curated learning resources</span><span>◈ School learning collection</span><span>⌑ Save resources for later</span></div>
-      </div>
-      <div className="absolute bottom-0 right-8 hidden h-[88%] w-64 items-end justify-center gap-2 opacity-90 lg:flex" aria-hidden="true">
-        <div className="mb-8 h-48 w-12 -rotate-12 rounded-l-md border-l-4 border-[#d2b98a] bg-gradient-to-r from-[#345b4b] to-[#527b62] shadow-2xl"><div className="mt-8 border-y border-white/30 py-2 text-center font-serif text-[9px] tracking-widest text-white">READ</div></div>
-        <div className="mb-2 h-60 w-16 rotate-3 rounded-sm border-l-4 border-[#c5a56f] bg-gradient-to-r from-[#b18a55] to-[#d1b27b] shadow-2xl"><div className="mt-12 border-y border-white/40 py-3 text-center font-serif text-[10px] text-[#3e3324]">LEARN</div></div>
-        <div className="mb-5 h-52 w-14 rotate-12 rounded-r-md border-r-4 border-[#d9d0b6] bg-gradient-to-r from-[#738b83] to-[#9db4a4] shadow-2xl"><div className="mt-10 border-y border-white/40 py-2 text-center font-serif text-[9px] text-[#183b2c]">GROW</div></div>
+    <section className="overflow-hidden rounded-2xl border border-[#e5e9e2] bg-[#f7f7f1]">
+      <div className="grid items-stretch lg:grid-cols-[1.35fr_.65fr]">
+        <div className="px-6 py-8 md:px-10 md:py-11">
+          <p className="text-[11px] font-semibold uppercase tracking-[.2em] text-[#71816f]">E-School Digital Library</p>
+          <h1 className="mt-3 max-w-2xl font-serif text-4xl leading-[1.12] tracking-tight text-[#20372c] md:text-5xl">Knowledge is a journey.<br/><span className="text-[#71866e]">Find your next chapter.</span></h1>
+          <p className="mt-4 max-w-xl text-sm leading-7 text-[#68756b]">A considered collection of textbooks, past papers, research and learning materials for every stage of study.</p>
+          <form action="/library" className="mt-7 flex max-w-2xl flex-col gap-2 rounded-xl border border-[#e4e8df] bg-white p-2 shadow-sm sm:flex-row">
+            <input name="q" defaultValue={params.q||""} placeholder="Search by title, subject or author" className="min-w-0 flex-1 rounded-lg px-4 py-3 text-sm text-[#263a2e] outline-none placeholder:text-[#9aa49a]"/>
+            <button className="rounded-lg bg-[#244b38] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315d45]">Search resources <span aria-hidden="true">→</span></button>
+          </form>
+        </div>
+        <div className="hidden flex-col justify-between border-l border-[#e5e9e2] bg-[#eef0e8] p-8 lg:flex">
+          <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#778574]">A place to learn</p>
+          <div className="space-y-4">
+            <div className="border-b border-[#d8ded3] pb-4"><p className="font-serif text-3xl text-[#294936]">Read.</p><p className="mt-1 text-xs text-[#758174]">Explore trusted learning material.</p></div>
+            <div className="border-b border-[#d8ded3] pb-4"><p className="font-serif text-3xl text-[#294936]">Research.</p><p className="mt-1 text-xs text-[#758174]">Discover knowledge across subjects.</p></div>
+            <div><p className="font-serif text-3xl text-[#294936]">Progress.</p><p className="mt-1 text-xs text-[#758174]">Keep your learning in one place.</p></div>
+          </div>
+          <p className="text-[10px] tracking-wide text-[#899386]">LEARNING • RESEARCH • DISCOVERY</p>
+        </div>
       </div>
     </section>
 
@@ -84,12 +89,17 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {(resources||[]).map((r:any,i:number)=><article key={r.id} className="group overflow-hidden rounded-2xl border border-[#e4ebe3] bg-white transition duration-200 hover:-translate-y-1 hover:border-[#c5d8c6] hover:shadow-[0_14px_35px_rgba(31,65,45,.09)]">
           <Link href={`/library/${r.id}`} className="block">
-            <div className={`relative flex h-44 items-end overflow-hidden p-5 ${["bg-[#e8eee4]","bg-[#e9e9df]","bg-[#e7eceb]","bg-[#f0e8dc]"][i%4]}`}>
-              <div className="absolute -right-8 -top-10 h-40 w-40 rounded-full border border-[#59765e]/15"/><div className="absolute -right-2 top-2 h-28 w-28 rounded-full border border-[#59765e]/15"/>
-              <div className={`relative flex h-32 w-[92px] flex-col justify-between rounded-r-md border-l-[5px] p-3 shadow-[5px_8px_14px_rgba(25,45,31,.2)] ${["border-[#b99b6a] bg-gradient-to-br from-[#355b48] to-[#173a2d] text-white","border-[#c4a36f] bg-gradient-to-br from-[#a47d4d] to-[#6f5034] text-white","border-[#c4d1c2] bg-gradient-to-br from-[#7d9990] to-[#405f55] text-white","border-[#c9b9a1] bg-gradient-to-br from-[#e1d2b8] to-[#b6a083] text-[#4c4336]"][i%4]}`}>
-                <span className="text-[8px] font-bold uppercase tracking-[.2em]">E-School</span><span className="line-clamp-3 font-serif text-[11px] font-semibold leading-tight">{r.title}</span><span className="text-[8px] uppercase tracking-widest">{types[r.resource_type]||"Resource"}</span>
-              </div>
-              <span className="absolute right-4 top-4 rounded-full bg-white/80 px-3 py-1 text-[10px] font-semibold text-[#46624d] backdrop-blur">{types[r.resource_type]||"Resource"}</span>
+            <div className="relative flex h-48 items-center justify-center overflow-hidden bg-[#f1f2ec]">
+              {typeof r.cover_image_url === "string" && /^https:\/\//i.test(r.cover_image_url) ? (
+                <Image src={r.cover_image_url} alt={`Cover of ${r.title}`} fill unoptimized sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-500 group-hover:scale-[1.025]"/>
+              ) : (
+                <div className="relative flex h-full w-full flex-col justify-between overflow-hidden border-b border-[#e3e6dd] p-5">
+                  <div className="flex items-center justify-between"><span className="text-[9px] font-semibold uppercase tracking-[.18em] text-[#7c8879]">E-School collection</span><span className="text-[10px] text-[#9aa294]">{String(r.resource_type||"resource").replace(/_/g," ")}</span></div>
+                  <div className="max-w-[85%]"><p className="text-[10px] font-semibold uppercase tracking-[.15em] text-[#7c8879]">{r.subject||"Learning resource"}</p><p className="mt-2 line-clamp-3 font-serif text-2xl leading-tight text-[#294735]">{r.title}</p></div>
+                  <div className="flex items-end justify-between"><span className="text-[10px] text-[#899487]">{r.publisher||"Digital Library"}</span><span className="font-serif text-2xl text-[#a3ad9c]">E.</span></div>
+                </div>
+              )}
+              <span className="absolute right-4 top-4 rounded-full border border-white/70 bg-white/90 px-3 py-1 text-[10px] font-semibold text-[#46624d] shadow-sm">{types[r.resource_type]||"Resource"}</span>
             </div>
             <div className="p-5"><p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#7e9582]">{r.subject||"General learning"} {r.publication_year?"· "+r.publication_year:""}</p><h3 className="mt-2 line-clamp-2 min-h-12 text-base font-semibold leading-6 text-[#203c2d] group-hover:text-[#54805d]">{r.title}</h3><p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-[#849087]">{r.abstract||"Explore this resource and its learning details."}</p><div className="mt-4 flex items-center justify-between border-t border-[#edf1eb] pt-3"><span className="text-[11px] text-[#849087]">{r.publisher||r.language||"E-School collection"}</span><span className="text-xs font-bold text-[#376749]">View resource →</span></div></div>
           </Link>
