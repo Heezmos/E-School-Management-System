@@ -53,13 +53,13 @@ using (
       and r.rights_evidence is not null
       and r.rights_reviewed_at is not null
       and (
-        r.school_id is null
+        (r.access_level <> 'institutional' and r.school_id is null)
         or exists (
           select 1 from eschool.user_school_roles usr
           where usr.user_id = (select auth.uid()) and usr.is_active = true
             and (
-              usr.school_id = r.school_id
-              or usr.role = 'super_admin' and usr.school_id is null
+              usr.role = 'super_admin' and usr.school_id is null
+              or usr.school_id = r.school_id
             )
         )
       )
