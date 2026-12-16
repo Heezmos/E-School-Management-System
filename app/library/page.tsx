@@ -4,13 +4,12 @@ import DashboardShell from "@/components/DashboardShell";
 import PremiumShell from "@/components/PremiumShell";
 import { getPrimaryRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { createLibraryResource, reviewLibraryRights, updateLibraryStatus, uploadLibraryFile, toggleSavedLibraryResource } from "./actions";
+import { toggleSavedLibraryResource } from "./actions";
 
 const types: Record<string,string> = {
   textbook:"Textbook", journal_article:"Journal article", past_paper:"Past paper", thesis:"Thesis",
   report:"Report", lecture_notes:"Lecture notes", ebook:"E-book", course_material:"Course material", other:"Other"
 };
-const statuses: Record<string,string> = { draft:"Draft", in_review:"In review", published:"Published", archived:"Archived" };
 
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ q?:string; type?:string; subject?:string; saved?:string; success?:string; error?:string }> }) {
   const params = await searchParams;
@@ -106,9 +105,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       </div>
     </section>
 
-    {manager?<section className="overflow-hidden rounded-2xl border border-[#dfe9df] bg-white"><details><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 bg-[#f5f8f3] px-6 py-5"><div><p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#78907e]">Library administration</p><h2 className="mt-1 text-lg font-semibold text-[#244532]">Add a new resource</h2><p className="mt-1 text-xs text-[#819086]">Create a catalogue entry. New items remain private drafts until reviewed.</p></div><span className="rounded-full bg-[#1d4936] px-4 py-2 text-xs font-bold text-white">＋ Add resource</span></summary><form action={createLibraryResource} className="grid gap-3 p-6 md:grid-cols-2 xl:grid-cols-3">
-      <input name="title" required maxLength={300} placeholder="Resource title *" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/><input name="subject" required maxLength={120} placeholder="Subject *" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/><select name="resource_type" className="rounded-xl border border-[#dfe7df] bg-white p-3 text-sm">{Object.entries(types).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select><input name="authors" placeholder="Authors (comma separated)" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/><input name="external_url" type="url" placeholder="External source URL (optional)" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/><input name="publisher" placeholder="Publisher" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/><input name="publication_year" type="number" min="1400" max="2200" placeholder="Publication year" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/><input name="language" defaultValue="English" placeholder="Language" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/><input name="country_focus" placeholder="Country focus e.g. Sierra Leone" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/><input name="level" placeholder="Study level" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/><input name="tags" placeholder="Tags, comma separated" className="rounded-xl border border-[#dfe7df] p-3 text-sm md:col-span-2"/><textarea name="abstract" maxLength={10000} placeholder="Description" className="min-h-24 rounded-xl border border-[#dfe7df] p-3 text-sm md:col-span-2"/><div className="flex items-center justify-between gap-3 md:col-span-2 xl:col-span-3"><p className="text-xs text-[#839087]">New resources start as drafts with restricted access.</p><button className="rounded-xl bg-[#1d4936] px-6 py-3 text-sm font-bold text-white">Save resource draft</button></div>
-    </form></details></section>:null}
+
   </div>;
 
   if (ctx.role === "school_admin") return <PremiumShell schoolName={ctx.schoolName||"School Workspace"} userLabel={ctx.user.email||"Administrator"} roleLabel="School Admin" nav={[{label:"Dashboard",href:"/school-admin",icon:"⌂",group:"OVERVIEW"},{label:"School Setup",href:"/school-admin/setup",icon:"⚙",group:"OVERVIEW"},{label:"User Management",href:"/school-admin/users",icon:"♙",group:"PEOPLE"},{label:"Teachers",href:"/school-admin/teachers",icon:"♟",group:"PEOPLE"},{label:"Students",href:"/school-admin/students",icon:"♚",group:"PEOPLE"},{label:"Parents & Guardians",href:"/school-admin/parents",icon:"♧",group:"PEOPLE"},{label:"Classes",href:"/school-admin/classes",icon:"▦",group:"ACADEMICS"},{label:"Subjects",href:"/school-admin/subjects",icon:"▤",group:"ACADEMICS"},{label:"Assessments",href:"/school-admin/assessments",icon:"✓",group:"ACADEMICS"},{label:"Attendance",href:"/school-admin/attendance",icon:"◷",group:"ACADEMICS"},{label:"Results & Reports",href:"/school-admin/results",icon:"▥",group:"ACADEMICS"},{label:"Analytics",href:"/school-admin/analytics",icon:"⌁",group:"ACADEMICS"},{label:"Library",href:"/library",icon:"▤",group:"LEARNING"},{label:"Help & Support",href:"/school-admin/support",icon:"?",group:"SUPPORT"}]}>{content}</PremiumShell>;
