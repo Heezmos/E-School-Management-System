@@ -38,7 +38,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     ? ["Home","My Children","Progress Analytics","Reports","Attendance","Feedback","Notifications","Announcements","Library","Profile"]
     : ["Dashboard","Schools","Applications","Subscriptions","Platform Users","Analytics","Library","Support","Audit Logs","Settings"];
 
-  const subjects = [...new Set((resources||[]).map((r:any)=>r.subject).filter(Boolean))].slice(0,8);
+  const subjects: string[] = Array.from(new Set<string>((resources || []).map((r: any) => r.subject).filter((subject: unknown): subject is string => typeof subject === "string" && subject.trim().length > 0))).slice(0, 8);
   const content = <div className="space-y-7 pb-10">
     <section className="overflow-hidden rounded-2xl border border-[#e5e9e2] bg-[#f7f7f1]">
       <div className="grid items-stretch lg:grid-cols-[1.35fr_.65fr]">
