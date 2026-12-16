@@ -6,13 +6,13 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function ChangePasswordPage() {
   const router = useRouter();
-  const [supabase] = useState(() => createClient());
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState("");
   const [recovery, setRecovery] = useState(false);
 
   useEffect(() => {
+    const supabase = createClient();
     const isRecovery = new URLSearchParams(window.location.search).get("recovery") === "1";
     setRecovery(isRecovery);
 
@@ -27,7 +27,7 @@ export default function ChangePasswordPage() {
       }
       setChecking(false);
     });
-  }, [router, supabase]);
+  }, [router]);
 
   async function updatePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,6 +49,7 @@ export default function ChangePasswordPage() {
       return;
     }
 
+    const supabase = createClient();
     const { data: current } = await supabase.auth.getUser();
     const existingMetadata = current.user?.user_metadata || {};
     const { error } = await supabase.auth.updateUser({

@@ -25,6 +25,7 @@ export default function PremiumShell({schoolName,schoolLocation="Freetown, Sierr
   const [open,setOpen]=useState(false);
   const pathname=usePathname();
   let effectiveNav=[...nav];
+  if(!effectiveNav.some(item=>item.href==="/library")) effectiveNav.push({label:"Library",href:"/library",icon:"▤",group:"LEARNING"});
   if(roleLabel.toLowerCase().includes("school admin")){
     if(!effectiveNav.some(item=>item.href==="/school-admin/calendar-timetable")) effectiveNav.push({label:"Calendar & Timetable",href:"/school-admin/calendar-timetable",icon:"◫",group:"ACADEMICS"});
     if(!effectiveNav.some(item=>item.href==="/school-admin/announcements")) effectiveNav.push({label:"Announcements",href:"/school-admin/announcements",icon:"✉",group:"COMMUNICATION"});

@@ -24,7 +24,7 @@ export async function POST(request:Request){
    return NextResponse.json({ok:true});
   }
   if(action==="create_year"){
-   const row={school_id:ctx.schoolId,name:String(body.name||"").trim(),start_date:body.start_date,end_date:body.end_date,status:String(body.status||"upcoming"),is_current:Boolean(body.is_current)};
+   const row={school_id:ctx.schoolId,name:String(body.name||"").trim(),starts_on:body.start_date,ends_on:body.end_date,start_date:body.start_date,end_date:body.end_date,status:String(body.status||"upcoming"),is_current:Boolean(body.is_current)};
    if(!row.name||!validDateRange(row.start_date,row.end_date)) return NextResponse.json({error:"Academic year requires a name and a valid start/end date range."},{status:400});
    if(!["upcoming","active","completed"].includes(row.status)) return NextResponse.json({error:"Invalid academic year status."},{status:400});
    if(row.is_current){row.status="active";await admin.from("academic_years").update({is_current:false}).eq("school_id",ctx.schoolId).eq("is_current",true);}
@@ -33,11 +33,11 @@ export async function POST(request:Request){
    return NextResponse.json({ok:true});
   }
   if(action==="create_term"){
-   const yearId=String(body.academic_year_id||"");const row={school_id:ctx.schoolId,academic_year_id:yearId,name:String(body.name||"").trim(),sequence_number:Number(body.sequence_number||1),start_date:body.start_date,end_date:body.end_date,status:String(body.status||"upcoming")};
+   const yearId=String(body.academic_year_id||"");const row={school_id:ctx.schoolId,academic_year_id:yearId,name:String(body.name||"").trim(),sequence_number:Number(body.sequence_number||1),starts_on:body.start_date,ends_on:body.end_date,start_date:body.start_date,end_date:body.end_date,status:String(body.status||"upcoming")};
    if(!yearId||!row.name||!validDateRange(row.start_date,row.end_date)||!Number.isInteger(row.sequence_number)||row.sequence_number<1) return NextResponse.json({error:"Term details are incomplete or invalid."},{status:400});
-   const {data:year}=await admin.from("academic_years").select("id,start_date,end_date").eq("id",yearId).eq("school_id",ctx.schoolId).maybeSingle();
+   const {data:year}=await admin.from("academic_years").select("id,starts_on,ends_on").eq("id",yearId).eq("school_id",ctx.schoolId).maybeSingle();
    if(!year)return NextResponse.json({error:"Selected academic year does not belong to this school."},{status:400});
-   if(String(row.start_date)<String(year.start_date)||String(row.end_date)>String(year.end_date))return NextResponse.json({error:"Term dates must fall within the selected academic year."},{status:400});
+   if(String(row.start_date)<String(year.starts_on)||String(row.end_date)>String(year.ends_on))return NextResponse.json({error:"Term dates must fall within the selected academic year."},{status:400});
    const {data,error}=await admin.from("terms").insert(row).select("id").single(); if(error) throw error;
    await admin.from("audit_logs").insert({school_id:ctx.schoolId,user_id:ctx.user.id,action:"create",entity_type:"term",entity_id:data.id,new_values:row});
    return NextResponse.json({ok:true});

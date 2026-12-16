@@ -4,13 +4,13 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ForgotPasswordPage(){
-  const supabase=createClient();
   const[loading,setLoading]=useState(false);
   const[message,setMessage]=useState("");
   const[error,setError]=useState("");
 
   async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault();setLoading(true);setMessage("");setError("");
+    const supabase=createClient();
     const f=new FormData(e.currentTarget);const email=String(f.get("email")||"").trim().toLowerCase();
     const redirectTo=`${window.location.origin}/change-password?recovery=1`;
     const{error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo});
