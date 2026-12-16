@@ -38,9 +38,9 @@ export async function getPrimaryRoleForSession(
     redirect("/change-password");
   }
 
-  const { data: roles, error } = await supabase
+  const { data: roles, error } = await (supabase as any)
     .from("user_school_roles")
-    .select("role, school_id, created_at")
+    .select("role, school_id, created_at, schools(name)")
     .eq("user_id", user.id)
     .eq("is_active", true);
 
@@ -84,18 +84,12 @@ export async function getPrimaryRoleForSession(
   const primary = ordered[0];
   const schoolId = primary.school_id;
 
-  const { data: school, error: schoolError } = await supabase
-    .from("schools")
-    .select("name")
-    .eq("id", schoolId)
-    .maybeSingle();
-
-  if (schoolError) {
-    console.error("E-School school lookup failed:", { code: schoolError.code, message: schoolError.message });
-    throw new Error("Unable to load the assigned school.");
-  }
-
-  return { user, role: primary.role, schoolId, schoolName: school?.name };
+  return {
+    user,
+    role: primary.role,
+    schoolId,
+    schoolName: (primary as any).schools?.name
+  };
 }
 
 export const getPrimaryRole = cache(async function getPrimaryRole(): Promise<PrimaryRoleContext> {
