@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import DashboardShell from "@/components/DashboardShell";
 import PremiumShell from "@/components/PremiumShell";
 import { getPrimaryRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { createLibraryResource, reviewLibraryRights, updateLibraryStatus, uploadLibraryFile } from "./actions";
+import { createLibraryResource, reviewLibraryRights, updateLibraryStatus, uploadLibraryFile, toggleSavedLibraryResource } from "./actions";
 
 const types: Record<string,string> = {
   textbook:"Textbook", journal_article:"Journal article", past_paper:"Past paper", thesis:"Thesis",
@@ -57,7 +56,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         <h2 className="mt-4 text-lg font-bold leading-snug text-[#20372a]">{r.title}</h2><p className="mt-1 text-xs font-semibold text-[#66806d]">{r.subject}{r.publication_year?" · "+r.publication_year:""}</p>
         <p className="mt-3 line-clamp-3 text-sm leading-6 text-[#718075]">{r.abstract||"No description provided."}</p>
         <div className="mt-4 flex flex-wrap gap-2 text-[10px] text-[#879288]"><span>{r.language||"English"}</span>{r.level?<span>· {r.level}</span>:null}{r.publisher?<span>· {r.publisher}</span>:null}</div>
-        <div className="mt-4 flex items-center justify-between border-t border-[#edf0eb] pt-3"><span className="text-[10px] font-semibold capitalize text-[#758477]">{manager?statuses[r.status]||r.status:"Available resource"}</span>
+        <div className="mt-4 flex items-center justify-between border-t border-[#edf0eb] pt-3"><span className="text-[10px] font-semibold capitalize text-[#758477]">{manager?statuses[r.status]||r.status:"Available resource"}</span><form action={toggleSavedLibraryResource}><input type="hidden" name="resource_id" value={r.id}/><button className="text-xs font-bold text-[#397653]">{savedIds.has(r.id)?"Remove saved":"Save resource"}</button></form>
           {r.storage_path && r.status==="published" && r.rights_status!=="metadata_only" ? <a href={`/api/library/file?id=${r.id}`} className="text-xs font-bold text-[#397653]">Open document ↗</a> : <span className="text-[10px] text-[#98a198]">{r.storage_path?"Access restricted":"Catalogue record"}</span>}
         </div>
         {manager ? <div className="mt-4 space-y-3 border-t border-[#edf0eb] pt-3">
@@ -87,12 +86,12 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       <input name="level" placeholder="Study level" className="rounded-xl border border-[#dfe7df] p-3 text-sm"/>
       <input name="tags" placeholder="Tags, comma separated" className="rounded-xl border border-[#dfe7df] p-3 text-sm md:col-span-2"/>
       <textarea name="abstract" maxLength={10000} placeholder="Description" className="min-h-24 rounded-xl border border-[#dfe7df] p-3 text-sm md:col-span-2"/>
-      {ctx.role==="super_admin"?<select name="scope" className="rounded-xl border border-[#dfe7df] bg-white p-3 text-sm"><option value="global">Platform-wide resource</option><option value="school">My school</option></select>:null}
+      {ctx.role==="super_admin"?<p className="rounded-xl bg-[#f6f8f3] p-3 text-xs text-[#718075]">This resource will be available platform-wide.</p>:null}
       <div className="flex items-center justify-end"><button className="rounded-xl bg-[#174b3a] px-5 py-3 text-sm font-bold text-white">Save resource draft</button></div>
     </form></section>:null}
   </div>;
 
-  if (ctx.role === "school_admin") return <PremiumShell schoolName={ctx.schoolName||"School Workspace"} userLabel={ctx.user.email||"Administrator"} roleLabel="School Admin" nav={[{label:"Dashboard",href:"/school-admin",icon:"⌂",group:"OVERVIEW"},{label:"Library",href:"/library",icon:"▤",group:"ACADEMICS"}]}>{content}</PremiumShell>;
+  if (ctx.role === "school_admin") return <PremiumShell schoolName={ctx.schoolName||"School Workspace"} userLabel={ctx.user.email||"Administrator"} roleLabel="School Admin" nav={[{label:"Dashboard",href:"/school-admin",icon:"⌂",group:"OVERVIEW"},{label:"School Setup",href:"/school-admin/setup",icon:"⚙",group:"OVERVIEW"},{label:"User Management",href:"/school-admin/users",icon:"♙",group:"PEOPLE"},{label:"Teachers",href:"/school-admin/teachers",icon:"♟",group:"PEOPLE"},{label:"Students",href:"/school-admin/students",icon:"♚",group:"PEOPLE"},{label:"Parents & Guardians",href:"/school-admin/parents",icon:"♧",group:"PEOPLE"},{label:"Classes",href:"/school-admin/classes",icon:"▦",group:"ACADEMICS"},{label:"Subjects",href:"/school-admin/subjects",icon:"▤",group:"ACADEMICS"},{label:"Assessments",href:"/school-admin/assessments",icon:"✓",group:"ACADEMICS"},{label:"Attendance",href:"/school-admin/attendance",icon:"◷",group:"ACADEMICS"},{label:"Results & Reports",href:"/school-admin/results",icon:"▥",group:"ACADEMICS"},{label:"Analytics",href:"/school-admin/analytics",icon:"⌁",group:"ACADEMICS"},{label:"Library",href:"/library",icon:"▤",group:"LEARNING"},{label:"Help & Support",href:"/school-admin/support",icon:"?",group:"SUPPORT"}]}>{content}</PremiumShell>;
   const roleLabel = ctx.role==="super_admin"?"Super Admin":ctx.role==="teacher"?"Teacher":ctx.role==="student"?"Student":"Parent / Guardian";
   return <DashboardShell schoolName={ctx.schoolName||"Platform Control Center"} roleLabel={roleLabel} title="Digital Library" subtitle="Learning and research resources within E-School" nav={nav}>{content}</DashboardShell>;
 }
