@@ -52,22 +52,25 @@ export default function ChangePasswordPage() {
     }
 
     const supabase = createClient();
-    const { error } = await supabase.auth.updateUser({ password });
-
-    if (error) {
-      setError(error.message);
-      setLoading(false);
-      return;
-    }
-
     if (currentUserRequiresPasswordChange) {
-      const completion = await fetch("/api/account/complete-password-change", { method: "POST" });
+      const completion = await fetch("/api/account/complete-password-change", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
       if (!completion.ok) {
-        setError("Your password was updated, but secure account setup could not be completed. Please try again.");
+        setError("Secure account setup could not be completed. Please check the password and try again.");
         setLoading(false);
         return;
       }
       await supabase.auth.refreshSession();
+    } else {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        setError(error.message);
+        setLoading(false);
+        return;
+      }
     }
 
     try {
