@@ -22,7 +22,10 @@ export async function createLibraryResource(formData: FormData) {
   const subject = String(formData.get("subject") || "").trim().slice(0, 120);
   const resourceType = String(formData.get("resource_type") || "other");
   const yearRaw = String(formData.get("publication_year") || "").trim();
-  const year = yearRaw ? Number(yearRaw) : null;\n  const externalRaw = String(formData.get("external_url") || "").trim().slice(0, 1000);\n  let externalUrl: string | null = null;\n  if (externalRaw) { try { const parsed = new URL(externalRaw); if (!["http:","https:"].includes(parsed.protocol)) redirect("/library?error=validation"); externalUrl = parsed.toString(); } catch { redirect("/library?error=validation"); } }
+  const year = yearRaw ? Number(yearRaw) : null;
+  const externalRaw = String(formData.get("external_url") || "").trim().slice(0, 1000);
+  let externalUrl: string | null = null;
+  if (externalRaw) { try { const parsed = new URL(externalRaw); if (!["http:","https:"].includes(parsed.protocol)) redirect("/library?error=validation"); externalUrl = parsed.toString(); } catch { redirect("/library?error=validation"); } }
   const allowed = ["textbook","journal_article","past_paper","thesis","report","lecture_notes","ebook","course_material","other"];
   if (title.length < 2 || subject.length < 2 || !allowed.includes(resourceType) || (year !== null && (!Number.isInteger(year) || year < 1400 || year > 2200))) redirect("/library?error=validation");
   const db = supabase as any;
