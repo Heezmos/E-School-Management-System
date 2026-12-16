@@ -24,7 +24,8 @@ const criticalCss=`
 export default function PremiumShell({schoolName,schoolLocation="Freetown, Sierra Leone",userLabel,roleLabel,nav,children}:{schoolName:string;schoolLocation?:string;userLabel:string;roleLabel:string;nav:NavItem[];children:React.ReactNode}) {
   const [open,setOpen]=useState(false);
   const pathname=usePathname();
-  let effectiveNav=[...nav];\n  if(!effectiveNav.some(item=>item.href==="/library")) effectiveNav.push({label:"Library",href:"/library",icon:"▤",group:"LEARNING"});
+  let effectiveNav=[...nav];
+  if(!effectiveNav.some(item=>item.href==="/library")) effectiveNav.push({label:"Library",href:"/library",icon:"▤",group:"LEARNING"});
   if(roleLabel.toLowerCase().includes("school admin")){
     if(!effectiveNav.some(item=>item.href==="/school-admin/calendar-timetable")) effectiveNav.push({label:"Calendar & Timetable",href:"/school-admin/calendar-timetable",icon:"◫",group:"ACADEMICS"});
     if(!effectiveNav.some(item=>item.href==="/school-admin/announcements")) effectiveNav.push({label:"Announcements",href:"/school-admin/announcements",icon:"✉",group:"COMMUNICATION"});
