@@ -74,3 +74,11 @@ Before promoting E-School:
 6. Pass the Next.js production build and verify authentication, super-admin access, school onboarding and tenant isolation against the deployed environment.
 
 The CI workflow intentionally keeps the typecheck and production build as release gates. A failing check is a blocker, not a reason to disable validation.
+
+## Integrated digital library
+
+The Library is a native E-School module under the existing E-School login and role system. It uses the `eschool` schema and supports school-scoped and platform-wide resource records, catalogue search and filters, resource details, external learning links, rights evidence review, publication lifecycle, private document storage, saved resources, and learner progress tracking.
+
+The library migration files are intentionally separate from the active production database until their SQL/RLS policies have been validated in a safe non-production environment. The private `eschool-library` bucket is created by the migration; document delivery uses short-lived signed URLs and requires an approved rights/access decision. Do not expose copyrighted or restricted files without documented permission.
+
+EduBridge source work is retained in its repository for reference, but E-School is the active product and the Library is not a separately deployed service.
