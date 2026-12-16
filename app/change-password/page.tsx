@@ -10,6 +10,7 @@ export default function ChangePasswordPage() {
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState("");
   const [recovery, setRecovery] = useState(false);
+  const [currentUserRequiresPasswordChange, setCurrentUserRequiresPasswordChange] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -21,6 +22,7 @@ export default function ChangePasswordPage() {
         router.replace("/login");
         return;
       }
+      setCurrentUserRequiresPasswordChange(data.user.app_metadata?.must_change_password === true);
       if (!isRecovery && data.user.app_metadata?.must_change_password !== true) {
         router.replace("/");
         return;
