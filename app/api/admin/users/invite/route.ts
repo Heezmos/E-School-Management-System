@@ -49,6 +49,7 @@ export async function POST(request: Request) {
   const { data: school, error: schoolError } = await admin.from("schools").select("id,status").eq("id", schoolId).maybeSingle();
   if (schoolError) return NextResponse.json({ error: "Unable to verify the selected school." }, { status: 500 });
   if (!school) return NextResponse.json({ error: "The selected school does not exist." }, { status: 404 });
+  if (!isSuperAdmin && school.status !== "active") return NextResponse.json({ error: "This school is not active and cannot onboard additional users." }, { status: 403 });
   if (!isSuperAdmin && schoolAdminRole?.school_id !== schoolId) return NextResponse.json({ error: "You cannot add users to another school." }, { status: 403 });
 
   const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -111,8 +112,15 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, user_id: uid, role, school_id: schoolId, password_change_required: true });
   } catch (error: unknown) {
-    await admin.from("user_school_roles").delete().eq("user_id", uid).eq("school_id", schoolId);
-    await admin.from("profiles").delete().eq("id", uid);
+    // Compensate every possible profile-linked record before deleting the
+    // Auth identity, so a failed onboarding attempt cannot leave orphan rows.
+    await Promise.all([
+      admin.from("teachers").delete().eq("profile_id", uid),
+      admin.from("students").delete().eq("profile_id", uid),
+      admin.from("guardians").delete().eq("profile_id", uid),
+      admin.from("user_school_roles").delete().eq("user_id", uid).eq("school_id", schoolId),
+      admin.from("profiles").delete().eq("id", uid)
+    ]);
     await admin.auth.admin.deleteUser(uid);
     const message = error instanceof Error ? error.message : "Unable to complete user onboarding.";
     return NextResponse.json({ error: message }, { status: 400 });

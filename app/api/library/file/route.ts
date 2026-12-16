@@ -24,8 +24,12 @@ export async function GET(request: Request) {
   if (resource.access_level === "institutional" && (!resource.school_id || (ctx.role !== "super_admin" && ctx.schoolId !== resource.school_id))) {
     return NextResponse.json({ error: "Institutional resources are restricted to their owning school." }, { status: 403 });
   }
+  const preview = new URL(request.url).searchParams.get("preview") === "1";
+  if (preview && !resource.file_name?.toLowerCase().endsWith(".pdf")) {
+    return NextResponse.json({ error: "In-browser preview is available for PDF documents." }, { status: 415 });
+  }
   const { data, error: signedError } = await supabase.storage.from("eschool-library")
-    .createSignedUrl(resource.storage_path, 60, { download: resource.file_name || true });
+    .createSignedUrl(resource.storage_path, 60, { download: preview ? false : (resource.file_name || true) });
   if (signedError || !data?.signedUrl) return NextResponse.json({ error: "Document access could not be created." }, { status: 403 });
   return NextResponse.redirect(data.signedUrl);
 }

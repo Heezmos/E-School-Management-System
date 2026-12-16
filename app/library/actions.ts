@@ -55,6 +55,36 @@ export async function createLibraryResource(formData: FormData) {
   redirect("/library?success=created");
 }
 
+export async function updateLibraryResource(formData: FormData) {
+  const { ctx, supabase } = await managerContext();
+  const id = resourceId(formData);
+  await assertManagedResource(supabase as any, id, ctx);
+  const title = String(formData.get("title") || "").trim().slice(0, 300);
+  const subject = String(formData.get("subject") || "").trim().slice(0, 120);
+  const abstract = String(formData.get("abstract") || "").trim().slice(0, 10000);
+  const externalRaw = String(formData.get("external_url") || "").trim().slice(0, 1000);
+  let externalUrl: string | null = null;
+  if (externalRaw) {
+    try { const parsed = new URL(externalRaw); if (!["http:","https:"].includes(parsed.protocol)) throw new Error("Invalid URL"); externalUrl = parsed.toString(); }
+    catch { redirect("/library?error=validation"); }
+  }
+  const yearRaw = String(formData.get("publication_year") || "").trim();
+  const year = yearRaw ? Number(yearRaw) : null;
+  if (title.length < 2 || subject.length < 2 || (year !== null && (!Number.isInteger(year) || year < 1400 || year > 2200))) redirect("/library?error=validation");
+  const { error } = await (supabase as any).from("library_resources").update({
+    title, subject, abstract, external_url: externalUrl,
+    authors: String(formData.get("authors") || "").split(",").map(v => v.trim()).filter(Boolean).slice(0, 20),
+    publisher: String(formData.get("publisher") || "").trim().slice(0, 200) || null,
+    publication_year: year,
+    language: String(formData.get("language") || "English").trim().slice(0, 60) || "English",
+    level: String(formData.get("level") || "").trim().slice(0, 80) || null,
+    tags: String(formData.get("tags") || "").split(",").map(v => v.trim()).filter(Boolean).slice(0, 30),
+    updated_at: new Date().toISOString()
+  }).eq("id", id);
+  if (error) redirect("/library?error=update_failed");
+  redirect("/library?success=updated");
+}
+
 export async function reviewLibraryRights(formData: FormData) {
   const { ctx, supabase } = await managerContext();
   const id = resourceId(formData);
@@ -95,7 +125,7 @@ export async function updateLibraryStatus(formData: FormData) {
     const openApproved = resource.rights_status === "open_access_verified" && resource.access_level === "open" && resource.is_open_access;
     const registered = ["open_access_verified","licensed","permission_granted"].includes(resource.rights_status) && resource.access_level === "registered";
     const institutional = ["licensed","permission_granted"].includes(resource.rights_status) && resource.access_level === "institutional";
-    if (!(metadataOnly || openApproved || registered || institutional) || !resource.rights_evidence?.trim() || !resource.rights_reviewed_at) redirect("/library?error=rights_required");
+    if (!(metadataOnly || openApproved || registered || institutional) || (!metadataOnly && (!resource.rights_evidence?.trim() || !resource.rights_reviewed_at))) redirect("/library?error=rights_required");
   }
   const { error } = await db.from("library_resources").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) redirect("/library?error=update_failed");

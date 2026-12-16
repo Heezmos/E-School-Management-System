@@ -2,12 +2,12 @@ import { redirect } from "next/navigation";
 import DashboardShell from "@/components/DashboardShell";
 import StatsCards from "@/components/StatsCards";
 import { getPrimaryRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export default async function SuperAdminPage() {
   const ctx = await getPrimaryRole();
   if (ctx.role !== "super_admin") redirect("/");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const [schools, students, teachers, applications] = await Promise.all([
     supabase.from("schools").select("id", { count: "exact", head: true }),
