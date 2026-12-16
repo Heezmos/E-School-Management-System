@@ -49,8 +49,15 @@ export async function getPrimaryRoleForSession(
     throw new Error("Unable to resolve account permissions.");
   }
 
-  const validRoles = (roles ?? []).filter(
-    (item): item is typeof item & { role: AppRole } =>
+  type RoleRecord = {
+    role: string;
+    school_id: string | null;
+    created_at: string | null;
+    schools: { name: string } | null;
+  };
+  const roleRecords = (roles ?? []) as RoleRecord[];
+  const validRoles = roleRecords.filter(
+    (item): item is RoleRecord & { role: AppRole } =>
       Object.prototype.hasOwnProperty.call(rolePriority, item.role)
   );
 
@@ -88,7 +95,7 @@ export async function getPrimaryRoleForSession(
     user,
     role: primary.role,
     schoolId,
-    schoolName: (primary as any).schools?.name
+    schoolName: primary.schools?.name
   };
 }
 
