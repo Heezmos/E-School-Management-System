@@ -1,5 +1,6 @@
 import "./globals.css";
 import "./operations.css";
+import { AccessAuditTracker } from "@/components/AccessAuditTracker";
 
 export const metadata = {
   title: "E-School Management System",
@@ -7,5 +8,5 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body><AccessAuditTracker />{children}</body></html>;
 }
